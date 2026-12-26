@@ -1,0 +1,32 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# React
+node_modules/
+build/
+dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# RAG storage and uploaded documents
+chroma_db/
+uploads/
+
+# AI model cache
+.cache/
+model_cache/
+
+# Logs
+*.log
+
+# Editor and operating system
+.vscode/
+.DS_Store
+Thumbs.db
