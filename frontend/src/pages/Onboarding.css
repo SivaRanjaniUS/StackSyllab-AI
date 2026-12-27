@@ -1,0 +1,127 @@
+.onboarding-page {
+  min-height: 100vh;
+  padding: var(--space-6);
+}
+
+.onboarding-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.onboarding-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.onboarding-content {
+  max-width: 860px;
+  margin: var(--space-8) auto;
+}
+
+.onboarding-intro {
+  text-align: center;
+  margin-bottom: var(--space-8);
+}
+
+.onboarding-intro h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.2;
+  margin: var(--space-3) 0;
+}
+
+.onboarding-intro p {
+  color: var(--color-text-secondary);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.onboarding-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.onboarding-form .option-group {
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.onboarding-submit {
+  width: 100%;
+}
+
+.onboarding-note {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: var(--font-sm);
+}
+
+@media (max-width: 600px) {
+  .onboarding-page {
+    padding: var(--space-4);
+  }
+
+  .onboarding-content {
+    margin-top: var(--space-6);
+  }
+
+  .onboarding-header .brand-name {
+    font-size: var(--font-base);
+  }
+
+  .onboarding-form .option-item {
+    flex-basis: 100%;
+  }
+}
+
+.onboarding-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.onboarding-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.onboarding-content .ui-card,
+.onboarding-form {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .onboarding-content .ui-card {
+    padding: var(--space-4);
+  }
+
+  .onboarding-intro h1 {
+    font-size: 28px;
+    overflow-wrap: anywhere;
+  }
+
+  .onboarding-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .onboarding-form .option-list {
+    flex-direction: column;
+  }
+
+  .onboarding-form .option-item {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+  }
+}
