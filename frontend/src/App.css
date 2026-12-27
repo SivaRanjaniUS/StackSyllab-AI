@@ -1,0 +1,43 @@
+.welcome-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.eyebrow {
+  color: #E8B86D;
+  font-size: 12px;
+  letter-spacing: 3px;
+  font-weight: 600;
+}
+
+.welcome-screen h1 {
+  font-size: clamp(36px, 7vw, 64px);
+  margin: 24px 0 12px;
+}
+
+.welcome-screen h1 span {
+  background: linear-gradient(
+    135deg,
+    #B77932,
+    #F5D99B
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome-screen h2 {
+  color: #E8B86D;
+  font-size: 20px;
+  font-weight: 400;
+  margin: 8px 0;
+}
+
+.welcome-screen p {
+  color: #B8AFA1;
+  line-height: 1.6;
+}

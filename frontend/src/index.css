@@ -1,0 +1,22 @@
+:root {
+  font-family: Arial, sans-serif;
+  color: #F5F0E6;
+  background-color: #141310;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
