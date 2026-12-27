@@ -1,0 +1,76 @@
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  min-height: 44px;
+  padding: var(--space-3) var(--space-5);
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  font-size: var(--font-sm);
+  font-weight: 600;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.ui-button--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.ui-button--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.ui-button--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-input-border);
+}
+
+.ui-button--secondary:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+.ui-button--ghost {
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.ui-button--ghost:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+.ui-button--danger {
+  background: transparent;
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.ui-button--danger:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+.ui-button:disabled {
+  opacity: 0.55;
+}
+
+.button-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: button-spin 0.8s linear infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

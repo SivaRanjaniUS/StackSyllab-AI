@@ -5,39 +5,58 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .eyebrow {
-  color: #E8B86D;
-  font-size: 12px;
+  color: var(--color-accent);
+  font-size: var(--font-xs);
   letter-spacing: 3px;
   font-weight: 600;
 }
 
 .welcome-screen h1 {
   font-size: clamp(36px, 7vw, 64px);
-  margin: 24px 0 12px;
+  margin: var(--space-6) 0 var(--space-3);
 }
 
 .welcome-screen h1 span {
-  background: linear-gradient(
-    135deg,
-    #B77932,
-    #F5D99B
-  );
+  color: var(--color-accent);
+}
+
+[data-theme='dark'] .welcome-screen h1 span {
+  background: var(--gradient-brand);
   background-clip: text;
   color: transparent;
 }
 
 .welcome-screen h2 {
-  color: #E8B86D;
-  font-size: 20px;
+  color: var(--color-accent);
+  font-size: var(--font-lg);
   font-weight: 400;
-  margin: 8px 0;
+  margin: var(--space-2) 0;
 }
 
 .welcome-screen p {
-  color: #B8AFA1;
-  line-height: 1.6;
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-base);
 }
+
+.welcome-actions {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+}
+
+.welcome-brand {
+  position: absolute;
+  top: var(--space-6);
+  left: var(--space-6);
+}
+
+@media (max-width: 600px) {
+  .welcome-brand .brand-name {
+    display: none;
+  }
+}
+

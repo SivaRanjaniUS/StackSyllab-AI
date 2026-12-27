@@ -1,0 +1,86 @@
+.ai-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.ai-orb {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 88px;
+  height: 88px;
+  margin: var(--space-6);
+
+  border-radius: var(--radius-full);
+  background: var(--gradient-brand);
+
+  color: var(--color-orb-symbol);
+  box-shadow: var(--shadow-orb);
+
+  animation: orb-breathe 2.5s ease-in-out infinite;
+}
+
+.ai-orb span {
+  font-size: 42px;
+}
+
+.ai-orb::before,
+.ai-orb::after {
+  content: '';
+  position: absolute;
+  border-radius: var(--radius-full);
+}
+
+.ai-orb::before {
+  inset: -10px;
+  border: 1px solid var(--color-accent);
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  animation: orb-rotate 3s linear infinite;
+}
+
+.ai-orb::after {
+  inset: -19px;
+  border: 1px dashed var(--color-accent);
+  opacity: 0.35;
+  animation: orb-rotate 12s linear infinite reverse;
+}
+
+.ai-loader h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-lg);
+  color: var(--color-text);
+}
+
+.ai-loader p {
+  margin: 0;
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+@keyframes orb-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orb-breathe {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-orb,
+  .ai-orb::before,
+  .ai-orb::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,33 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand-symbol {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.brand-sparkle {
+  fill: var(--color-accent);
+}
+
+.brand-name {
+  font-size: var(--font-xl);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  color: var(--color-text);
+}
+
+.brand-name span {
+  color: var(--color-accent);
+}
+
+[data-theme='dark'] .brand-name span {
+  background: var(--gradient-brand);
+  background-clip: text;
+  color: transparent;
+}

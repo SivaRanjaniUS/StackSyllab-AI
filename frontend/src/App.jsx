@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+
+import ThemeToggle from './components/common/ThemeToggle';
+import BrandLogo from './components/common/BrandLogo';
+
 import './App.css';
 
 function App() {
@@ -28,6 +32,14 @@ function App() {
 
   return (
     <main className="welcome-screen">
+      <div className="welcome-brand">
+        <BrandLogo />
+      </div>
+
+      <div className="welcome-actions">
+        <ThemeToggle />
+      </div>
+
       <span className="eyebrow">
         PERSONALIZED AI LEARNING
       </span>

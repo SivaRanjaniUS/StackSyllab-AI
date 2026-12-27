@@ -1,0 +1,115 @@
+:root {
+  /* Brand colours */
+  --brand-amber: #E8B86D;
+  --brand-bronze: #B77932;
+  --brand-champagne: #F5D99B;
+  --brand-antique: #94601F;
+  --brand-antique-dark: #8A571E;
+  --color-overlay: rgb(0 0 0 / 65%);
+  --color-orb-symbol: #20170C;
+--shadow-orb: 0 0 30px rgb(183 121 50 / 30%);
+
+  /* Signature gradient */
+  --gradient-brand: linear-gradient(
+    135deg,
+    var(--brand-bronze),
+    var(--brand-champagne)
+  );
+
+  /* Typography */
+  --font-primary: 'Inter', Arial, sans-serif;
+  --font-code: 'JetBrains Mono', Consolas, monospace;
+
+  --font-xs: 12px;
+  --font-sm: 14px;
+  --font-base: 16px;
+  --font-lg: 18px;
+  --font-xl: 24px;
+  --font-2xl: 32px;
+
+  --line-height-base: 1.6;
+  --line-height-reading: 1.8;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* Animation */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+}
+
+/* Dark theme — default */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary: var(--brand-amber);
+  --color-primary-hover: var(--brand-champagne);
+  --color-on-primary: #20170C;
+  --color-accent: var(--brand-amber);
+
+  --color-background: #141310;
+  --color-surface: #201E1A;
+  --color-surface-raised: #292620;
+  --color-hero: #282219;
+
+  --color-text: #F5F0E6;
+  --color-text-secondary: #B8AFA1;
+
+  --color-border: #39342B;
+  --color-input-border: #81776A;
+  --color-focus: var(--brand-champagne);
+
+  --color-progress: #6ECBB7;
+  --color-success: #86EFAC;
+  --color-warning: #FCD34D;
+  --color-error: #FCA5A5;
+  --color-info: #93C5FD;
+
+  --shadow-card: 0 4px 20px rgb(0 0 0 / 15%);
+}
+
+/* Light theme */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --color-primary: var(--brand-antique);
+  --color-primary-hover: var(--brand-antique-dark);
+  --color-on-primary: #FFFFFF;
+  --color-accent: var(--brand-antique-dark);
+
+  --color-background: #FAF8F3;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #F5F1E9;
+  --color-hero: #F3E9D7;
+
+  --color-text: #29251F;
+  --color-text-secondary: #70685C;
+
+  --color-border: #E5DED2;
+  --color-input-border: #938678;
+  --color-focus: var(--brand-antique-dark);
+
+  --color-progress: #0F766E;
+  --color-success: #166534;
+  --color-warning: #92400E;
+  --color-error: #B91C1C;
+  --color-info: #1D4ED8;
+
+  --shadow-card: 0 4px 20px rgb(41 37 31 / 6%);
+}
