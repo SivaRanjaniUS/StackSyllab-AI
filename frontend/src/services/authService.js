@@ -1,0 +1,21 @@
+import { apiRequest } from './api';
+
+export function registerUser(data) {
+  return apiRequest('/api/auth/register', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+export function loginUser(data) {
+  return apiRequest('/api/auth/login', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+export function getCurrentUser(token) {
+  return apiRequest('/api/auth/me', {
+    token,
+  });
+}

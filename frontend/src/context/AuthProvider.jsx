@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react';
+
+import { AuthContext } from './AuthContext';
+
+import {
+  loginUser,
+  registerUser,
+  getCurrentUser,
+} from '../services/authService';
+
+const TOKEN_KEY = 'stacksyllab-access-token';
+
+function AuthProvider({ children }) {
+  const [token, setToken] = useState(
+    () => sessionStorage.getItem(TOKEN_KEY)
+  );
+
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(
+  () => Boolean(sessionStorage.getItem(TOKEN_KEY))
+);
+
+  useEffect(() => {
+    let active = true;
+
+    const savedToken = sessionStorage.getItem(TOKEN_KEY);
+
+    if (!savedToken) {
+  return;
+}
+
+    getCurrentUser(savedToken)
+      .then(data => {
+        if (active) {
+          setUser(data);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          sessionStorage.removeItem(TOKEN_KEY);
+          setToken(null);
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function login(credentials) {
+    const data = await loginUser(credentials);
+
+    sessionStorage.setItem(
+      TOKEN_KEY,
+      data.access_token
+    );
+
+    setToken(data.access_token);
+    setUser(data.user);
+
+    return data.user;
+  }
+
+  async function register(data) {
+    return registerUser(data);
+  }
+
+  function logout() {
+    sessionStorage.removeItem(TOKEN_KEY);
+
+    setToken(null);
+    setUser(null);
+  }
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        isAuthenticated: Boolean(user && token),
+        login,
+        register,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export default AuthProvider;

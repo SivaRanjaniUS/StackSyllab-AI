@@ -1,61 +1,60 @@
-import { useEffect, useState } from 'react';
+import {
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom';
 
-import ThemeToggle from './components/common/ThemeToggle';
-import BrandLogo from './components/common/BrandLogo';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
+
+import ProtectedRoute from './components/common/ProtectedRoute';
+import PublicRoute from './components/common/PublicRoute';
 
 import './App.css';
 
 function App() {
-  const [backendStatus, setBackendStatus] =
-    useState('Connecting to backend...');
-
-  useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_BASE_URL}/api/health`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Connection failed');
-        }
-
-        return response.json();
-      })
-      .then((data) => {
-        setBackendStatus(
-          data.status === 'healthy'
-            ? 'Backend connected successfully'
-            : 'Backend unavailable'
-        );
-      })
-      .catch(() => {
-        setBackendStatus('Backend connection failed');
-      });
-  }, []);
-
   return (
-    <main className="welcome-screen">
-      <div className="welcome-brand">
-        <BrandLogo />
-      </div>
+    <Routes>
 
-      <div className="welcome-actions">
-        <ThemeToggle />
-      </div>
+      <Route
+        path="/"
+        element={<Navigate to="/dashboard" replace />}
+      />
 
-      <span className="eyebrow">
-        PERSONALIZED AI LEARNING
-      </span>
+      <Route
+        path="/login"
+        element={
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        }
+      />
 
-      <h1>
-        StackSyllab <span>AI</span>
-      </h1>
+      <Route
+        path="/register"
+        element={
+          <PublicRoute>
+            <Register />
+          </PublicRoute>
+        }
+      />
 
-      <h2>Learn. Practice. Progress.</h2>
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
 
-      <p>
-        Personalized learning for future developers.
-      </p>
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
 
-      <p role="status">{backendStatus}</p>
-    </main>
+    </Routes>
   );
 }
 
