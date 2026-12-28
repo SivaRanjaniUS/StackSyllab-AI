@@ -1,0 +1,551 @@
+
+.learning-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* =========================
+   Hero banner
+   ========================= */
+
+.studio-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 28px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-hero);
+}
+
+.studio-hero-content {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.studio-eyebrow {
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.studio-hero h1,
+.studio-hero h2 {
+  margin: 8px 0;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.25;
+}
+
+.studio-hero p {
+  max-width: 580px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+.studio-hero-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 110px;
+  height: 110px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-accent);
+}
+
+.studio-hero-sparkle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+
+/* =========================
+   Form container
+   ========================= */
+
+.studio-form,
+.studio-result-preview,
+.studio-generation-state,
+.studio-error-state,
+.studio-loading {
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.studio-form-heading {
+  margin-bottom: 20px;
+}
+
+.studio-form-heading h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.studio-form-heading p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.studio-fields,
+.studio-content-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.studio-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+
+/* =========================
+   Input fields
+   ========================= */
+
+.studio-input-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-field label,
+.studio-content-fieldset legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio-field label > span,
+.studio-content-fieldset legend > span {
+  margin-right: 6px;
+  color: var(--color-accent);
+  font-size: 12px;
+}
+
+.studio-field input,
+.studio-field select,
+.studio-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.studio-field input,
+.studio-field select {
+  min-height: 48px;
+}
+
+.studio-field textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.studio-field input::placeholder,
+.studio-field textarea::placeholder {
+  color: var(--color-text-secondary);
+}
+
+
+/* =========================
+   Content type cards
+   ========================= */
+
+.studio-content-fieldset legend {
+  margin-bottom: 14px;
+}
+
+.studio-content-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.studio-content-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.studio-content-option:hover:not(:disabled),
+.studio-content-option.selected {
+  border-color: var(--color-accent);
+}
+
+.studio-content-option.selected {
+  background: color-mix(
+    in srgb,
+    var(--color-accent) 10%,
+    var(--color-surface-raised)
+  );
+}
+
+.studio-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--color-accent);
+  margin-bottom: 4px;
+}
+
+.studio-content-option strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.studio-content-option > span {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+
+/* =========================
+   Personalization summary
+   ========================= */
+
+.studio-personalization {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+}
+
+.studio-personalization-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-progress);
+  font-size: 15px;
+}
+
+.studio-personalization p {
+  margin: 8px 0 14px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.studio-profile-tags,
+.studio-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio-profile-tags span,
+.studio-result-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+
+/* =========================
+   Optional customization
+   ========================= */
+
+.studio-customization {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.studio-customize-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 17px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.studio-customize-trigger > svg:first-child {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.studio-optional {
+  margin-left: auto;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.studio-customize-trigger > svg:last-child {
+  flex-shrink: 0;
+  transition: transform 150ms ease;
+}
+
+.chevron-open {
+  transform: rotate(180deg);
+}
+
+.studio-custom-options {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.studio-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.studio-checkbox input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+
+.studio-checkbox strong {
+  display: block;
+  font-size: 14px;
+}
+
+.studio-checkbox small {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.studio-character-count {
+  align-self: flex-end;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+
+/* =========================
+   Generate button and errors
+   ========================= */
+
+.studio-generate-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 26px;
+}
+
+.studio-inline-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 20px;
+  color: var(--color-error);
+  font-size: 14px;
+}
+
+.studio-inline-error svg {
+  flex-shrink: 0;
+}
+
+.studio-fields:disabled {
+  opacity: 0.65;
+}
+
+
+/* =========================
+   Loading and result states
+   ========================= */
+
+.studio-generation-state {
+  text-align: center;
+}
+
+.studio-wait-note {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.studio-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.studio-error-state > svg {
+  color: var(--color-error);
+}
+
+.studio-error-state h2,
+.studio-error-state p {
+  margin: 0;
+}
+
+.studio-result-preview {
+  scroll-margin-top: 100px;
+}
+
+.studio-result-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio-result-preview h2 {
+  margin: 16px 0 12px;
+  font-size: 26px;
+}
+
+.studio-result-preview p,
+.studio-result-preview li {
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.studio-result-preview h3 {
+  margin-top: 24px;
+}
+
+.studio-result-meta {
+  margin-top: 20px;
+}
+
+
+/* =========================
+   Responsive design
+   ========================= */
+
+@media (max-width: 1100px) {
+
+  .studio-content-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 700px) {
+
+  .studio-hero-art {
+    display: none;
+  }
+
+  .studio-hero {
+    padding: 24px;
+  }
+
+  .studio-input-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-form,
+  .studio-result-preview,
+  .studio-generation-state {
+    padding: 20px;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .studio-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-content-option {
+    min-height: auto;
+    padding: 15px;
+  }
+
+  .studio-customize-trigger {
+    gap: 7px;
+    padding: 13px;
+  }
+
+  .studio-optional {
+    display: none;
+  }
+
+  .studio-customize-trigger > svg:last-child {
+    margin-left: auto;
+  }
+
+  .studio-form {
+    padding: 16px;
+  }
+
+}
+
+
+/* =========================
+   Accessibility
+   ========================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .studio-content-option,
+  .studio-customize-trigger svg {
+    transition: none;
+  }
+
+}

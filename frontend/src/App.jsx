@@ -4,8 +4,9 @@ import {
   Navigate,
 } from 'react-router-dom';
 
+import LearningStudio from './pages/LearningStudio';
+
 import {
-  Sparkles,
   ClipboardCheck,
   Library,
   BookOpen,
@@ -80,15 +81,9 @@ function App() {
         />
 
         <Route
-          path="/learning-studio"
-          element={
-            <FeaturePlaceholder
-              title="Learning Studio"
-              description="Generate personalized AI learning content."
-              icon={Sparkles}
-            />
-          }
-        />
+  path="/learning-studio"
+  element={<LearningStudio />}
+/>
 
         <Route
           path="/quiz-centre"
