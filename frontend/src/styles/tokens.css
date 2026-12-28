@@ -7,7 +7,10 @@
   --brand-antique-dark: #8A571E;
   --color-overlay: rgb(0 0 0 / 65%);
   --color-orb-symbol: #20170C;
---shadow-orb: 0 0 30px rgb(183 121 50 / 30%);
+  --shadow-orb: 0 0 30px rgb(183 121 50 / 30%);
+  --sidebar-width: 260px;
+  --topbar-height: 72px;
+  --content-max-width: 1440px;
 
   /* Signature gradient */
   --gradient-brand: linear-gradient(
