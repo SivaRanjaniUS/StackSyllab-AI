@@ -1,2 +1,3 @@
 from app.models.user import User
+from app.models.lesson import Lesson
 from app.models.learning_profile import LearningProfile

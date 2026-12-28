@@ -4,6 +4,10 @@ from fastapi import (
     HTTPException,
 )
 
+from sqlalchemy.exc import SQLAlchemyError
+from app.models.lesson import Lesson
+from app.schemas.learning import SavedLessonResponse
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -53,50 +57,121 @@ def get_learning_catalog(
 
 @router.post(
     "/generate",
-    response_model=LearningResponse,
+    response_model=SavedLessonResponse,
 )
 def generate_lesson(
     data: LearningRequest,
-
     current_user: User = Depends(get_current_user),
-
     db: Session = Depends(get_db),
 ):
 
-    # Retrieve the authenticated user's profile
+    user_id = current_user.id
+
     profile = db.scalar(
         select(LearningProfile).where(
-            LearningProfile.user_id == current_user.id
+            LearningProfile.user_id == user_id
         )
     )
 
     if profile is None:
-
         raise HTTPException(
             status_code=409,
             detail="Please complete your learning profile first.",
         )
 
-    # Convert database model into Pydantic model
     profile_data = ProfileRequest.model_validate(
         profile,
         from_attributes=True,
     )
 
-    # Release the database transaction before
-    # waiting for the external AI provider
+    # Release the database transaction before AI generation
     db.rollback()
 
     try:
-
-        return generate_learning_content(
+        result = generate_learning_content(
             data,
             profile_data,
         )
 
     except AIServiceError as error:
-
         raise HTTPException(
             status_code=503,
             detail=str(error),
         ) from error
+
+    # Validate the generated response
+    result = LearningResponse.model_validate(result)
+
+    # Prepare the database record
+    saved_lesson = Lesson(
+        user_id=user_id,
+        subject=result.subject,
+        topic=result.topic,
+        content_type=result.content_type,
+        skill_level=result.skill_level,
+        personalized=result.personalized,
+        custom_instructions=data.custom_instructions,
+        title=result.lesson.title,
+        content=result.lesson.model_dump(mode="json"),
+        provider=result.provider,
+        model=result.model,
+        fallback_used=result.fallback_used,
+    )
+
+    try:
+        db.add(saved_lesson)
+        db.commit()
+        db.refresh(saved_lesson)
+
+    except SQLAlchemyError as error:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save your lesson. Please try again.",
+        ) from error
+
+    return SavedLessonResponse(
+        **result.model_dump(),
+        id=saved_lesson.id,
+        created_at=saved_lesson.created_at,
+        custom_instructions=saved_lesson.custom_instructions,
+    )
+
+@router.get(
+    "/lessons/{lesson_id}",
+    response_model=SavedLessonResponse,
+)
+def get_saved_lesson(
+    lesson_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+
+    lesson = db.scalar(
+        select(Lesson).where(
+            Lesson.id == lesson_id,
+            Lesson.user_id == current_user.id,
+        )
+    )
+
+    if lesson is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Lesson not found.",
+        )
+
+    return SavedLessonResponse(
+        id=lesson.id,
+        subject=lesson.subject,
+        topic=lesson.topic,
+        content_type=lesson.content_type,
+        skill_level=lesson.skill_level,
+        personalized=lesson.personalized,
+        provider=lesson.provider,
+        model=lesson.model,
+        fallback_used=lesson.fallback_used,
+        custom_instructions=lesson.custom_instructions,
+        lesson=lesson.content,
+        created_at=lesson.created_at,
+    )

@@ -1,5 +1,7 @@
 from typing import Literal
 
+from datetime import datetime
+
 from pydantic import (
     BaseModel,
     Field,
@@ -127,3 +129,9 @@ class LearningResponse(BaseModel):
     fallback_used: bool
 
     lesson: LessonContent
+
+class SavedLessonResponse(LearningResponse):
+
+    id: int
+    created_at: datetime
+    custom_instructions: str = ""

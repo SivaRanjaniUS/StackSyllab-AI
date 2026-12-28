@@ -549,3 +549,146 @@
   }
 
 }
+
+/* =========================
+   Dedicated lesson workspace
+   ========================= */
+
+.studio-reader-toolbar {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 20;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px 20px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.studio-toolbar-top,
+.studio-toolbar-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.studio-toolbar-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.studio-toolbar-heading svg {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.studio-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio-toolbar-actions .ui-button,
+.studio-toolbar-bottom .ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.studio-toolbar-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+
+.studio-toolbar-tags span {
+  padding: 5px 10px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+
+  font-size: 12px;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+
+.studio-reader-container {
+  width: 100%;
+  min-width: 0;
+  scroll-margin-top: 240px;
+}
+
+.studio-form {
+  scroll-margin-top: 90px;
+}
+
+.studio-cancel-edit {
+  width: 100%;
+  margin-top: 12px;
+}
+
+
+/* Mobile workspace */
+
+@media (max-width: 700px) {
+
+  .studio-reader-toolbar {
+    position: static;
+    padding: 14px;
+  }
+
+  .studio-toolbar-top,
+  .studio-toolbar-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .studio-toolbar-actions {
+    width: 100%;
+  }
+
+  .studio-toolbar-actions .ui-button {
+    flex: 1;
+  }
+
+  .studio-reader-container {
+    scroll-margin-top: 90px;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .studio-toolbar-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .studio-toolbar-bottom .ui-button {
+    width: 100%;
+  }
+
+}

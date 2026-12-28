@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -10,6 +11,9 @@ import {
   AlertCircle,
   GraduationCap,
   ArrowRight,
+  Pencil,
+  RefreshCw,
+  Plus,
 } from 'lucide-react';
 
 import { useAuth } from '../context/useAuth';
@@ -17,6 +21,7 @@ import { useToast } from '../context/useToast';
 
 import Button from '../components/ui/Button';
 import AILoader from '../components/common/AILoader';
+import LessonReader from '../components/learning/LessonReader';
 
 import {
   getLearningCatalog,
@@ -55,8 +60,15 @@ function LearningStudio() {
   const [generationError, setGenerationError] = useState('');
   const [lesson, setLesson] = useState(null);
 
+  const [editing, setEditing] = useState(false);
+  const [lastRequest, setLastRequest] = useState(null);
+
   const requestInProgress = useRef(false);
   const resultRef = useRef(null);
+  const formRef = useRef(null);
+  const loaderRef = useRef(null);
+
+  const readingMode = Boolean(lesson && !editing);
 
 
   // Load catalogue and learner profile
@@ -147,48 +159,69 @@ function LearningStudio() {
       : 30;
 
 
-  // Generate personalized learning content
+  // Submit the generation form
 
   async function handleGenerate(event) {
 
     event.preventDefault();
 
+    await requestLesson(form);
+
+  }
+
+
+  // Generate and automatically save a lesson
+
+  async function requestLesson(settings) {
+
     if (requestInProgress.current) return;
 
-    if (!form.subject) {
+    if (!settings.subject) {
+
       setGenerationError('Please select a subject.');
+
       return;
+
     }
 
-    if (form.topic.trim().length < 2) {
+    if (settings.topic.trim().length < 2) {
+
       setGenerationError(
         'Please enter a topic with at least two characters.'
       );
+
       return;
+
     }
+
+    const requestData = {
+      ...settings,
+      topic: settings.topic.trim(),
+      custom_instructions:
+        settings.custom_instructions.trim(),
+    };
 
     requestInProgress.current = true;
 
     setGenerating(true);
     setGenerationError('');
-    setLesson(null);
+
+    // Retain the previous lesson until a new one succeeds.
 
     try {
 
       const data = await generateLesson(
-        {
-          ...form,
-          topic: form.topic.trim(),
-          custom_instructions:
-            form.custom_instructions.trim(),
-        },
+        requestData,
         token
       );
 
       setLesson(data);
+      setLastRequest(requestData);
+      setForm(requestData);
+      setEditing(false);
 
       showToast(
-        'Your personalized learning content is ready!',
+        'Your lesson is ready and saved to My Learning!',
         'success'
       );
 
@@ -217,18 +250,111 @@ function LearningStudio() {
   }
 
 
-  // Bring the generated lesson into view
+  // Reopen the form with previous settings
+
+  function handleEditSettings() {
+
+    if (generating) return;
+
+    if (lastRequest) {
+      setForm({ ...lastRequest });
+    }
+
+    setGenerationError('');
+    setCustomizeOpen(true);
+    setEditing(true);
+
+  }
+
+
+  // Return to the previous lesson without an AI request
+
+  function handleCancelEdit() {
+
+    if (generating) return;
+
+    if (lastRequest) {
+      setForm({ ...lastRequest });
+    }
+
+    setGenerationError('');
+    setEditing(false);
+
+  }
+
+
+  // Start a new lesson configuration
+
+  function handleNewLesson() {
+
+    if (generating) return;
+
+    setForm({
+      ...DEFAULT_LEARNING_REQUEST,
+    });
+
+    setGenerationError('');
+    setCustomizeOpen(false);
+    setEditing(true);
+
+  }
+
+
+  // Generate another version using previous settings
+
+  function handleRegenerate() {
+
+    if (!lastRequest || generating) return;
+
+    requestLesson(lastRequest);
+
+  }
+
+
+  // Bring the appropriate interface into view
 
   useEffect(() => {
 
-    if (lesson) {
-      resultRef.current?.focus();
+    if (lesson && !editing) {
+
+      resultRef.current?.focus({
+        preventScroll: true,
+      });
+
       resultRef.current?.scrollIntoView({
         block: 'start',
       });
+
+    } else if (editing) {
+
+      formRef.current?.scrollIntoView({
+        block: 'start',
+      });
+
+      formRef.current
+        ?.querySelector('#learning-topic')
+        ?.focus({
+          preventScroll: true,
+        });
+
     }
 
-  }, [lesson]);
+  }, [lesson, editing]);
+
+
+  // Bring the loading animation into view
+
+  useEffect(() => {
+
+    if (generating) {
+
+      loaderRef.current?.scrollIntoView({
+        block: 'center',
+      });
+
+    }
+
+  }, [generating]);
 
 
   // Initial loading state
@@ -236,12 +362,16 @@ function LearningStudio() {
   if (initialLoading) {
 
     return (
+
       <div className="studio-loading">
+
         <AILoader
           title="Preparing your Learning Studio"
           message="Loading your subjects and learning preferences."
         />
+
       </div>
+
     );
 
   }
@@ -252,6 +382,7 @@ function LearningStudio() {
   if (initialError) {
 
     return (
+
       <div className="studio-error-state">
 
         <AlertCircle size={36} />
@@ -269,6 +400,7 @@ function LearningStudio() {
         </Button>
 
       </div>
+
     );
 
   }
@@ -278,434 +410,600 @@ function LearningStudio() {
 
     <div className="learning-studio">
 
-      {/* Hero banner */}
+      {/* Generation workspace */}
 
-      <section className="studio-hero">
+      {!readingMode && (
 
-        <div className="studio-hero-content">
+        <>
 
-          <span className="studio-eyebrow">
-            YOUR PERSONAL AI INSTRUCTOR
-          </span>
+          {/* Hero banner */}
 
-          <h1>Learn anything. Your way.</h1>
+          <section className="studio-hero">
 
-<p>
-  Personalized learning, built around you.
-</p>
+            <div className="studio-hero-content">
 
-        </div>
-
-        <div
-          className="studio-hero-art"
-          aria-hidden="true"
-        >
-          <BookOpen size={76} strokeWidth={1.2} />
-          <Sparkles
-            size={30}
-            className="studio-hero-sparkle"
-          />
-        </div>
-
-      </section>
-
-
-      {/* Learning generation form */}
-
-      <form
-        className="studio-form"
-        onSubmit={handleGenerate}
-      >
-
-        <div className="studio-form-heading">
-  <h2>Create your lesson</h2>
-</div>
-
-
-        <fieldset
-          className="studio-fields"
-          disabled={generating}
-        >
-
-          {/* Subject and topic */}
-
-          <div className="studio-input-grid">
-
-            <div className="studio-field">
-
-              <label htmlFor="learning-subject">
-                <span>01</span> Choose your subject
-              </label>
-
-              <select
-                id="learning-subject"
-                value={form.subject}
-                onChange={event =>
-                  updateField(
-                    'subject',
-                    event.target.value
-                  )
-                }
-                required
-              >
-
-                <option value="">
-                  Select a subject
-                </option>
-
-                {Object.entries(
-                  catalog?.subject_categories || {}
-                ).map(([category, subjects]) => (
-
-                  <optgroup
-                    key={category}
-                    label={category}
-                  >
-
-                    {subjects.map(subject => (
-
-                      <option
-                        key={subject}
-                        value={subject}
-                      >
-                        {subject}
-                      </option>
-
-                    ))}
-
-                  </optgroup>
-
-                ))}
-
-              </select>
-
-            </div>
-
-
-            <div className="studio-field">
-
-              <label htmlFor="learning-topic">
-                <span>02</span> Enter your topic
-              </label>
-
-              <input
-                id="learning-topic"
-                type="text"
-                placeholder="e.g. Decorators, recursion"
-                value={form.topic}
-                maxLength={200}
-                minLength={2}
-                required
-                onChange={event =>
-                  updateField(
-                    'topic',
-                    event.target.value
-                  )
-                }
-              />
-
-            </div>
-
-          </div>
-
-
-          {/* Content type cards */}
-
-          <fieldset className="studio-content-fieldset">
-
-            <legend>
-              <span>03</span> How would you like to learn?
-            </legend>
-
-            <div className="studio-content-grid">
-
-              {Object.entries(
-                catalog?.content_types || {}
-              ).map(([value, label]) => {
-
-                const option = CONTENT_TYPE_UI[value];
-
-                const Icon = option?.icon || BookOpen;
-
-                const selected =
-                  form.content_type === value;
-
-                return (
-
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={selected}
-                    className={
-                      `studio-content-option ${
-                        selected ? 'selected' : ''
-                      }`
-                    }
-                    onClick={() =>
-                      updateField('content_type', value)
-                    }
-                  >
-
-                    <div className="studio-option-top">
-
-                      <Icon size={23} />
-
-                      {selected && (
-                        <CheckCircle2
-                          size={17}
-                          className="studio-selected-icon"
-                        />
-                      )}
-
-                    </div>
-
-                    <strong>{label}</strong>
-
-                    <span>
-                      {option?.description ||
-                        'Explore this learning format'}
-                    </span>
-
-                  </button>
-
-                );
-
-              })}
-
-            </div>
-
-          </fieldset>
-
-
-          {/* Personalization summary */}
-
-          <div className="studio-personalization">
-
-            <div className="studio-personalization-title">
-
-              {personalized
-                ? <CheckCircle2 size={21} />
-                : <GraduationCap size={21} />
-              }
-
-              <strong>
-                {personalized
-                  ? 'Personalized for you'
-                  : 'Standard learning experience'}
-              </strong>
-
-            </div>
-
-            <p>
-              {personalized
-                ? 'Your saved learning preferences will be applied automatically.'
-                : 'Standard preferences will be used for this lesson.'}
-            </p>
-
-            <div className="studio-profile-tags">
-
-              <span>
-                <GraduationCap size={15} />
-                {effectiveSkillLevel}
+              <span className="studio-eyebrow">
+                YOUR PERSONAL AI INSTRUCTOR
               </span>
 
-              <span>
-                <Clock size={15} />
-                {effectiveDuration} minutes
-              </span>
+              <h1>Learn anything. Your way.</h1>
+
+              <p>
+                Personalized learning, built around you.
+              </p>
 
             </div>
 
-          </div>
-
-
-          {/* Optional customization */}
-
-          <div className="studio-customization">
-
-            <button
-              type="button"
-              className="studio-customize-trigger"
-              aria-expanded={customizeOpen}
-              aria-controls="studio-custom-options"
-              onClick={() =>
-                setCustomizeOpen(previous => !previous)
-              }
+            <div
+              className="studio-hero-art"
+              aria-hidden="true"
             >
 
-              <SlidersHorizontal size={19} />
+              <BookOpen size={76} strokeWidth={1.2} />
 
-              <span>Customize your lesson</span>
-
-              <span className="studio-optional">
-                Optional
-              </span>
-
-              <ChevronDown
-                size={19}
-                className={
-                  customizeOpen ? 'chevron-open' : ''
-                }
+              <Sparkles
+                size={30}
+                className="studio-hero-sparkle"
               />
 
-            </button>
+            </div>
+
+          </section>
 
 
-            {customizeOpen && (
+          {/* Learning generation form */}
 
-              <div
-                id="studio-custom-options"
-                className="studio-custom-options"
-              >
+          <form
+            className="studio-form"
+            onSubmit={handleGenerate}
+            ref={formRef}
+          >
+
+            <div className="studio-form-heading">
+
+              <h2>
+                {lesson && editing
+                  ? 'Configure your next lesson'
+                  : 'Create your lesson'}
+              </h2>
+
+              {lesson && editing && (
+
+                <p>
+                  Your previous lesson is safely saved.
+                  Customize your next learning experience.
+                </p>
+
+              )}
+
+            </div>
+
+
+            <fieldset
+              className="studio-fields"
+              disabled={generating}
+            >
+
+              {/* Subject and topic */}
+
+              <div className="studio-input-grid">
 
                 <div className="studio-field">
 
-                  <label htmlFor="lesson-skill-level">
-                    Difficulty level
+                  <label htmlFor="learning-subject">
+                    <span>01</span> Choose your subject
                   </label>
 
                   <select
-                    id="lesson-skill-level"
-                    value={form.skill_level || ''}
+                    id="learning-subject"
+                    value={form.subject}
                     onChange={event =>
                       updateField(
-                        'skill_level',
-                        event.target.value || null
+                        'subject',
+                        event.target.value
                       )
                     }
+                    required
                   >
 
                     <option value="">
-                      Automatic ({personalized
-                        ? 'saved profile'
-                        : 'standard default'})
+                      Select a subject
                     </option>
 
-                    {(catalog?.skill_levels || [])
-                      .map(level => (
+                    {Object.entries(
+                      catalog?.subject_categories || {}
+                    ).map(([category, subjects]) => (
 
-                        <option
-                          key={level}
-                          value={level}
-                        >
-                          {level.charAt(0).toUpperCase()
-                            + level.slice(1)}
-                        </option>
+                      <optgroup
+                        key={category}
+                        label={category}
+                      >
 
-                      ))
-                    }
+                        {subjects.map(subject => (
+
+                          <option
+                            key={subject}
+                            value={subject}
+                          >
+                            {subject}
+                          </option>
+
+                        ))}
+
+                      </optgroup>
+
+                    ))}
 
                   </select>
 
                 </div>
 
 
-                <label className="studio-checkbox">
-
-                  <input
-                    type="checkbox"
-                    checked={personalized}
-                    disabled={
-                      !profile?.personalization_enabled
-                    }
-                    onChange={event =>
-                      updateField(
-                        'personalize',
-                        event.target.checked
-                      )
-                    }
-                  />
-
-                  <span>
-                    <strong>
-                      Use my learning preferences
-                    </strong>
-
-                    <small>
-                      {!profile?.personalization_enabled
-                        ? 'Personalization is disabled in your learning profile.'
-                        : 'Tailor this lesson to your saved learning profile.'}
-                    </small>
-
-                  </span>
-
-                </label>
-
-
                 <div className="studio-field">
 
-                  <label htmlFor="custom-instructions">
-                    Additional instructions
+                  <label htmlFor="learning-topic">
+                    <span>02</span> Enter your topic
                   </label>
 
-                  <textarea
-                    id="custom-instructions"
-                    rows={3}
-                    maxLength={500}
-                    value={form.custom_instructions}
-                    placeholder="e.g. Explain using a real-world example..."
+                  <input
+                    id="learning-topic"
+                    type="text"
+                    placeholder="e.g. Decorators, recursion"
+                    value={form.topic}
+                    maxLength={200}
+                    minLength={2}
+                    required
                     onChange={event =>
                       updateField(
-                        'custom_instructions',
+                        'topic',
                         event.target.value
                       )
                     }
                   />
 
-                  <small className="studio-character-count">
-                    {form.custom_instructions.length}/500
-                  </small>
+                </div>
+
+              </div>
+
+
+              {/* Content type cards */}
+
+              <fieldset className="studio-content-fieldset">
+
+                <legend>
+                  <span>03</span> How would you like to learn?
+                </legend>
+
+                <div className="studio-content-grid">
+
+                  {Object.entries(
+                    catalog?.content_types || {}
+                  ).map(([value, label]) => {
+
+                    const option = CONTENT_TYPE_UI[value];
+
+                    const Icon = option?.icon || BookOpen;
+
+                    const selected =
+                      form.content_type === value;
+
+                    return (
+
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={selected}
+                        className={
+                          `studio-content-option ${
+                            selected ? 'selected' : ''
+                          }`
+                        }
+                        onClick={() =>
+                          updateField('content_type', value)
+                        }
+                      >
+
+                        <div className="studio-option-top">
+
+                          <Icon size={23} />
+
+                          {selected && (
+
+                            <CheckCircle2
+                              size={17}
+                              className="studio-selected-icon"
+                            />
+
+                          )}
+
+                        </div>
+
+                        <strong>{label}</strong>
+
+                        <span>
+                          {option?.description ||
+                            'Explore this learning format'}
+                        </span>
+
+                      </button>
+
+                    );
+
+                  })}
+
+                </div>
+
+              </fieldset>
+
+
+              {/* Personalization summary */}
+
+              <div className="studio-personalization">
+
+                <div className="studio-personalization-title">
+
+                  {personalized
+                    ? <CheckCircle2 size={21} />
+                    : <GraduationCap size={21} />
+                  }
+
+                  <strong>
+
+                    {personalized
+                      ? 'Personalized for you'
+                      : 'Standard learning experience'}
+
+                  </strong>
+
+                </div>
+
+                <p>
+
+                  {personalized
+                    ? 'Your saved learning preferences will be applied automatically.'
+                    : 'Standard preferences will be used for this lesson.'}
+
+                </p>
+
+                <div className="studio-profile-tags">
+
+                  <span>
+                    <GraduationCap size={15} />
+                    {effectiveSkillLevel}
+                  </span>
+
+                  <span>
+                    <Clock size={15} />
+                    {effectiveDuration} minutes
+                  </span>
 
                 </div>
 
               </div>
 
+
+              {/* Optional customization */}
+
+              <div className="studio-customization">
+
+                <button
+                  type="button"
+                  className="studio-customize-trigger"
+                  aria-expanded={customizeOpen}
+                  aria-controls="studio-custom-options"
+                  onClick={() =>
+                    setCustomizeOpen(previous => !previous)
+                  }
+                >
+
+                  <SlidersHorizontal size={19} />
+
+                  <span>Customize your lesson</span>
+
+                  <span className="studio-optional">
+                    Optional
+                  </span>
+
+                  <ChevronDown
+                    size={19}
+                    className={
+                      customizeOpen ? 'chevron-open' : ''
+                    }
+                  />
+
+                </button>
+
+
+                {customizeOpen && (
+
+                  <div
+                    id="studio-custom-options"
+                    className="studio-custom-options"
+                  >
+
+                    {/* Difficulty level */}
+
+                    <div className="studio-field">
+
+                      <label htmlFor="lesson-skill-level">
+                        Difficulty level
+                      </label>
+
+                      <select
+                        id="lesson-skill-level"
+                        value={form.skill_level || ''}
+                        onChange={event =>
+                          updateField(
+                            'skill_level',
+                            event.target.value || null
+                          )
+                        }
+                      >
+
+                        <option value="">
+
+                          Automatic ({personalized
+                            ? 'saved profile'
+                            : 'standard default'})
+
+                        </option>
+
+                        {(catalog?.skill_levels || [])
+                          .map(level => (
+
+                            <option
+                              key={level}
+                              value={level}
+                            >
+
+                              {level.charAt(0).toUpperCase()
+                                + level.slice(1)}
+
+                            </option>
+
+                          ))
+                        }
+
+                      </select>
+
+                    </div>
+
+
+                    {/* Personalization checkbox */}
+
+                    <label className="studio-checkbox">
+
+                      <input
+                        type="checkbox"
+                        checked={personalized}
+                        disabled={
+                          !profile?.personalization_enabled
+                        }
+                        onChange={event =>
+                          updateField(
+                            'personalize',
+                            event.target.checked
+                          )
+                        }
+                      />
+
+                      <span>
+
+                        <strong>
+                          Use my learning preferences
+                        </strong>
+
+                        <small>
+
+                          {!profile?.personalization_enabled
+                            ? 'Personalization is disabled in your learning profile.'
+                            : 'Tailor this lesson to your saved learning profile.'}
+
+                        </small>
+
+                      </span>
+
+                    </label>
+
+
+                    {/* Additional instructions */}
+
+                    <div className="studio-field">
+
+                      <label htmlFor="custom-instructions">
+                        Additional instructions
+                      </label>
+
+                      <textarea
+                        id="custom-instructions"
+                        rows={3}
+                        maxLength={500}
+                        value={form.custom_instructions}
+                        placeholder="e.g. Explain using a real-world example..."
+                        onChange={event =>
+                          updateField(
+                            'custom_instructions',
+                            event.target.value
+                          )
+                        }
+                      />
+
+                      <small className="studio-character-count">
+
+                        {form.custom_instructions.length}/500
+
+                      </small>
+
+                    </div>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            </fieldset>
+
+
+            {/* Generation error */}
+
+            {generationError && (
+
+              <div
+                className="studio-inline-error"
+                role="alert"
+              >
+
+                <AlertCircle size={19} />
+
+                <span>{generationError}</span>
+
+              </div>
+
             )}
 
-          </div>
 
-        </fieldset>
+            {/* Generate button */}
 
+            <Button
+              type="submit"
+              className="studio-generate-button"
+              loading={generating}
+            >
 
-        {/* Error message */}
+              <Sparkles size={20} />
 
-        {generationError && (
+              Generate my lesson
 
-          <div
-            className="studio-inline-error"
-            role="alert"
-          >
-            <AlertCircle size={19} />
-            <span>{generationError}</span>
-          </div>
+              <ArrowRight size={18} />
 
-        )}
+            </Button>
 
 
-        {/* Generate button */}
+            {/* Cancel editing */}
 
-        <Button
-          type="submit"
-          className="studio-generate-button"
-          loading={generating}
+            {lesson && editing && (
+
+              <Button
+                type="button"
+                variant="secondary"
+                className="studio-cancel-edit"
+                disabled={generating}
+                onClick={handleCancelEdit}
+              >
+
+                Return to previous lesson
+
+              </Button>
+
+            )}
+
+          </form>
+
+        </>
+
+      )}
+
+
+      {/* Dedicated lesson toolbar */}
+
+      {readingMode && (
+
+        <section
+          className="studio-reader-toolbar"
+          aria-label="Lesson controls"
         >
 
-          <Sparkles size={20} />
+          <div className="studio-toolbar-top">
 
-          Generate my lesson
+            <div className="studio-toolbar-heading">
 
-          <ArrowRight size={18} />
+              <BookOpen size={21} />
 
-        </Button>
+              <strong>Learning workspace</strong>
 
-      </form>
+            </div>
+
+
+            <div className="studio-toolbar-actions">
+
+              <Button
+                variant="ghost"
+                disabled={generating}
+                onClick={handleEditSettings}
+              >
+
+                <Pencil size={16} />
+
+                Edit settings
+
+              </Button>
+
+
+              <Button
+                variant="secondary"
+                disabled={generating}
+                onClick={handleNewLesson}
+              >
+
+                <Plus size={17} />
+
+                New lesson
+
+              </Button>
+
+            </div>
+
+          </div>
+
+
+          <div className="studio-toolbar-bottom">
+
+            <div className="studio-toolbar-tags">
+
+              <span>{lesson.subject}</span>
+
+              <span>{lesson.topic}</span>
+
+              <span>{lesson.skill_level}</span>
+
+              <span>
+
+                {catalog?.content_types?.[lesson.content_type]
+                  || lesson.content_type.replaceAll('_', ' ')}
+
+              </span>
+
+            </div>
+
+
+            <Button
+              variant="ghost"
+              disabled={generating}
+              onClick={handleRegenerate}
+            >
+
+              <RefreshCw size={16} />
+
+              Regenerate
+
+            </Button>
+
+          </div>
+
+        </section>
+
+      )}
 
 
       {/* Customized AI loading animation */}
 
       {generating && (
 
-        <section className="studio-generation-state">
+        <section
+          className="studio-generation-state"
+          ref={loaderRef}
+        >
 
           <AILoader
             title="Creating your learning experience"
@@ -717,8 +1015,10 @@ function LearningStudio() {
           />
 
           <p className="studio-wait-note">
+
             Please keep this page open while
             your lesson is being generated.
+
           </p>
 
         </section>
@@ -726,57 +1026,43 @@ function LearningStudio() {
       )}
 
 
-      {/* Temporary lesson preview */}
+      {/* Dedicated lesson reading workspace */}
 
-      {lesson && (
+      {readingMode && (
 
-        <section
-          className="studio-result-preview"
-          ref={resultRef}
-          tabIndex={-1}
-          aria-label="Generated lesson"
-        >
+        <>
 
-          <div className="studio-result-status">
-            <CheckCircle2 size={21} />
-            Your lesson is ready
-          </div>
+          {generationError && (
 
-          <h2>{lesson.lesson.title}</h2>
+            <div
+              className="studio-inline-error"
+              role="alert"
+            >
 
-          <p>{lesson.lesson.introduction}</p>
+              <AlertCircle size={19} />
 
-          <div className="studio-result-meta">
+              <span>{generationError}</span>
 
-            <span>{lesson.subject}</span>
+            </div>
 
-            <span>{lesson.skill_level}</span>
+          )}
 
-            <span>
-              {lesson.personalized
-                ? 'Personalized'
-                : 'Standard'}
-            </span>
 
-          </div>
+          <section
+            className="studio-reader-container"
+            ref={resultRef}
+            tabIndex={-1}
+            aria-label="Generated lesson"
+          >
 
-          <h3>Learning objectives</h3>
+            <LessonReader
+              key={lesson.id}
+              result={lesson}
+            />
 
-          <ul>
+          </section>
 
-            {lesson.lesson.learning_objectives
-              .map((objective, index) => (
-
-                <li key={index}>
-                  {objective}
-                </li>
-
-              ))
-            }
-
-          </ul>
-
-        </section>
+        </>
 
       )}
 
