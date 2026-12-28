@@ -6,9 +6,10 @@ import {
 
 import LearningStudio from './pages/LearningStudio';
 
+import KnowledgeLibrary from './pages/KnowledgeLibrary';
+
 import {
   ClipboardCheck,
-  Library,
   BookOpen,
   Settings,
 } from 'lucide-react';
@@ -97,15 +98,9 @@ function App() {
         />
 
         <Route
-          path="/knowledge-library"
-          element={
-            <FeaturePlaceholder
-              title="Knowledge Library"
-              description="Build your personal collection of study materials."
-              icon={Library}
-            />
-          }
-        />
+  path="/knowledge-library"
+  element={<KnowledgeLibrary />}
+/>
 
         <Route
           path="/my-learning"
