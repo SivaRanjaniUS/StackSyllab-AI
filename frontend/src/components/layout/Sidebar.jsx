@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { LogOut, X } from 'lucide-react';
 
 import BrandLogo from '../common/BrandLogo';
@@ -45,7 +45,14 @@ function Sidebar({ open, onClose, onLogout }) {
         className={`sidebar ${open ? 'sidebar--open' : ''}`}
       >
         <div className="sidebar-brand">
-          <BrandLogo />
+          <Link
+  to="/dashboard"
+  className="sidebar-brand-link"
+  aria-label="StackSyllab AI — Go to dashboard"
+  onClick={onClose}
+>
+  <BrandLogo />
+</Link>
 
           <button
             type="button"
