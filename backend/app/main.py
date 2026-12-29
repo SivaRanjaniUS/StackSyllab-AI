@@ -5,6 +5,7 @@ import app.models
 from app.routers.auth import router as auth_router
 from app.routers import learning
 from app.routers import documents
+from app.routers import quizzes
 
 app = FastAPI(
     title="StackSyllab AI API",
@@ -26,6 +27,7 @@ app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(learning.router)
 app.include_router(documents.router)
+app.include_router(quizzes.router)
 
 
 @app.get("/")
