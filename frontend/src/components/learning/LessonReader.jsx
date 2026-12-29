@@ -11,13 +11,20 @@ import {
   Library,
   FileText,
   Info,
+  ClipboardCheck,
+  ArrowRight,
 } from 'lucide-react';
 
+import { useNavigate } from 'react-router-dom';
+
+import Button from '../ui/Button';
 import CodeExample from './CodeExample';
+
 import './LessonReader.css';
 
 
 function QuestionGroup({ title, questions, icon: Icon }) {
+
   if (!questions?.length) return null;
 
   return (
@@ -56,9 +63,11 @@ function QuestionGroup({ title, questions, icon: Icon }) {
 
 function LessonReader({ result }) {
 
+  const navigate = useNavigate();
+
   const lesson = result.lesson;
 
-    const retrieval = result.retrieval_metadata;
+  const retrieval = result.retrieval_metadata;
 
   const knowledgeSource =
     retrieval?.knowledge_source || 'ai_only';
@@ -70,12 +79,29 @@ function LessonReader({ result }) {
     retrieval?.sources || [];
 
   const knowledgeLabel = ragUsed
-
     ? knowledgeSource === 'documents_only'
       ? 'Study materials focused'
       : 'Study materials + AI knowledge'
-
     : 'AI knowledge';
+
+
+  // Navigate to Quiz Centre with the saved lesson
+
+  function handlePractiseLesson() {
+
+    navigate('/quiz-centre', {
+      state: {
+        sourceLesson: {
+          id: result.id,
+          subject: result.subject,
+          topic: result.topic,
+          title: lesson.title,
+        },
+      },
+    });
+
+  }
+
 
   return (
     <article className="lesson-reader">
@@ -92,6 +118,7 @@ function LessonReader({ result }) {
         <h1>{lesson.title}</h1>
 
         <div className="lesson-reader-tags">
+
           <span>{result.subject}</span>
           <span>{result.skill_level}</span>
 
@@ -106,21 +133,22 @@ function LessonReader({ result }) {
           )}
 
           <span
-  className={
-    `lesson-knowledge-tag ${
-      ragUsed ? 'rag-active' : ''
-    }`
-  }
->
+            className={
+              `lesson-knowledge-tag ${
+                ragUsed ? 'rag-active' : ''
+              }`
+            }
+          >
 
-  {ragUsed
-    ? <Library size={14} />
-    : <Info size={14} />
-  }
+            {ragUsed
+              ? <Library size={14} />
+              : <Info size={14} />
+            }
 
-  {knowledgeLabel}
+            {knowledgeLabel}
 
-</span>
+          </span>
+
         </div>
 
         <p className="lesson-introduction">
@@ -160,11 +188,13 @@ function LessonReader({ result }) {
         >
 
           <h2 className="lesson-section-heading">
+
             <span className="lesson-section-number">
               {String(index + 1).padStart(2, '0')}
             </span>
 
             {section.heading}
+
           </h2>
 
           <p className="lesson-section-content">
@@ -237,105 +267,154 @@ function LessonReader({ result }) {
         icon={Briefcase}
       />
 
+
       {/* Study material references */}
 
-{ragUsed && sources.length > 0 && (
+      {ragUsed && sources.length > 0 && (
 
-  <section className="lesson-sources">
+        <section className="lesson-sources">
 
-    <h2 className="lesson-section-heading">
+          <h2 className="lesson-section-heading">
 
-      <Library size={22} />
+            <Library size={22} />
 
-      Study materials referenced
+            Study materials referenced
 
-    </h2>
+          </h2>
 
-    <p className="lesson-sources-description">
+          <p className="lesson-sources-description">
 
-      The following study materials were supplied
-      to the AI while generating this lesson.
+            The following study materials were supplied
+            to the AI while generating this lesson.
 
-    </p>
+          </p>
 
-    <div className="lesson-source-list">
+          <div className="lesson-source-list">
 
-      {sources.map(source => (
+            {sources.map(source => (
 
-        <div
-          className="lesson-source-item"
-          key={`${source.document_id}-${source.page}`}
-        >
+              <div
+                className="lesson-source-item"
+                key={`${source.document_id}-${source.page}`}
+              >
 
-          <div className="lesson-source-icon">
+                <div className="lesson-source-icon">
 
-            <FileText size={22} />
+                  <FileText size={22} />
+
+                </div>
+
+                <div className="lesson-source-details">
+
+                  <strong>{source.filename}</strong>
+
+                  <span>Page {source.page}</span>
+
+                </div>
+
+              </div>
+
+            ))}
 
           </div>
 
-          <div className="lesson-source-details">
+          <div className="lesson-source-disclaimer">
 
-            <strong>{source.filename}</strong>
+            <Info size={17} />
 
-            <span>Page {source.page}</span>
+            <p>
+              These references identify materials supplied
+              during generation. Individual claims have not
+              been independently verified.
+            </p>
 
           </div>
+
+        </section>
+
+      )}
+
+
+      {/* Automatic mode without relevant documents */}
+
+      {knowledgeSource === 'automatic' && !ragUsed && (
+
+        <div className="lesson-source-notice">
+
+          <Info size={19} />
+
+          <p>
+            No relevant uploaded study materials were found
+            for this topic. This lesson was generated using
+            general AI knowledge.
+          </p>
 
         </div>
 
-      ))}
-
-    </div>
-
-    <div className="lesson-source-disclaimer">
-
-      <Info size={17} />
-
-      <p>
-        These references identify materials supplied
-        during generation. Individual claims have not
-        been independently verified.
-      </p>
-
-    </div>
-
-  </section>
-
-)}
+      )}
 
 
-{/* Automatic mode without relevant documents */}
+      {/* Practise this lesson */}
 
-{knowledgeSource === 'automatic' && !ragUsed && (
+      {Number.isInteger(result.id) && result.id > 0 && (
 
-  <div className="lesson-source-notice">
+        <section className="lesson-practice-card">
 
-    <Info size={19} />
+          <div className="lesson-practice-content">
 
-    <p>
-      No relevant uploaded study materials were found
-      for this topic. This lesson was generated using
-      general AI knowledge.
-    </p>
+            <div className="lesson-practice-icon">
 
-  </div>
+              <ClipboardCheck size={30} />
 
-)}
+            </div>
+
+            <div>
+
+              <h2>Ready to test your understanding?</h2>
+
+              <p>
+                Put what you've just learned into practice
+                with a quiz based on this lesson.
+              </p>
+
+            </div>
+
+          </div>
+
+          <Button onClick={handlePractiseLesson}>
+
+            <ClipboardCheck size={18} />
+
+            Practise this lesson
+
+            <ArrowRight size={18} />
+
+          </Button>
+
+        </section>
+
+      )}
 
 
       {/* End of lesson */}
 
       <footer className="lesson-reader-footer">
+
         <BookOpen size={20} />
 
         <div>
+
           <strong>Keep learning. Keep growing.</strong>
+
           <p>You can revisit this saved lesson later.</p>
+
         </div>
+
       </footer>
 
     </article>
   );
+
 }
 
 export default LessonReader;

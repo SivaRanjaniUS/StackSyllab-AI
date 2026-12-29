@@ -5,11 +5,10 @@ import {
 } from 'react-router-dom';
 
 import LearningStudio from './pages/LearningStudio';
-
 import KnowledgeLibrary from './pages/KnowledgeLibrary';
+import QuizCentre from './pages/QuizCentre';
 
 import {
-  ClipboardCheck,
   BookOpen,
   Settings,
 } from 'lucide-react';
@@ -28,8 +27,11 @@ import AppLayout from './components/layout/AppLayout';
 
 import './App.css';
 
+
 function App() {
+
   return (
+
     <Routes>
 
       <Route
@@ -82,25 +84,19 @@ function App() {
         />
 
         <Route
-  path="/learning-studio"
-  element={<LearningStudio />}
-/>
-
-        <Route
-          path="/quiz-centre"
-          element={
-            <FeaturePlaceholder
-              title="Quiz Centre"
-              description="Practice, assess and strengthen your understanding."
-              icon={ClipboardCheck}
-            />
-          }
+          path="/learning-studio"
+          element={<LearningStudio />}
         />
 
         <Route
-  path="/knowledge-library"
-  element={<KnowledgeLibrary />}
-/>
+          path="/quiz-centre"
+          element={<QuizCentre />}
+        />
+
+        <Route
+          path="/knowledge-library"
+          element={<KnowledgeLibrary />}
+        />
 
         <Route
           path="/my-learning"
@@ -132,7 +128,9 @@ function App() {
       />
 
     </Routes>
+
   );
+
 }
 
 export default App;

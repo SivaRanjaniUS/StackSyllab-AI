@@ -1,0 +1,942 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { useLocation } from 'react-router-dom';
+
+import {
+  ClipboardCheck,
+  Sparkles,
+  GraduationCap,
+  AlertCircle,
+  SlidersHorizontal,
+  ChevronDown,
+  ArrowRight,
+  CheckCircle2,
+  ListChecks,
+  Layers,
+  BookOpen,
+} from 'lucide-react';
+
+import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/useToast';
+
+import Button from '../components/ui/Button';
+import AILoader from '../components/common/AILoader';
+
+import { getLearningCatalog } from '../services/learningService';
+import { getProfile } from '../services/profileService';
+import { generateQuiz } from '../services/quizService';
+
+import QuizPlayer from '../components/quiz/QuizPlayer';
+
+import {
+  DEFAULT_QUIZ_REQUEST,
+  DIFFICULTY_LABELS,
+  QUIZ_DIFFICULTY_OPTIONS,
+  QUESTION_COUNT_OPTIONS,
+  QUESTION_STYLE_OPTIONS,
+} from '../constants/quizOptions';
+
+import './QuizCentre.css';
+
+
+function QuizCentre() {
+
+  const location = useLocation();
+
+  return (
+    <QuizCentreContent
+      key={location.key}
+      incomingLesson={location.state?.sourceLesson}
+    />
+  );
+
+}
+
+
+function QuizCentreContent({ incomingLesson }) {
+
+  const { token, logout } = useAuth();
+  const { showToast } = useToast();
+
+  const [sourceLesson, setSourceLesson] = useState(() => {
+
+    if (
+      Number.isInteger(incomingLesson?.id) &&
+      incomingLesson.id > 0 &&
+      typeof incomingLesson.subject === 'string' &&
+      typeof incomingLesson.topic === 'string'
+    ) {
+      return incomingLesson;
+    }
+
+    return null;
+
+  });
+
+  const [catalog, setCatalog] = useState(null);
+  const [profile, setProfile] = useState(null);
+
+  const [form, setForm] = useState(() => ({
+    ...DEFAULT_QUIZ_REQUEST,
+    subject: sourceLesson?.subject || '',
+    topic: sourceLesson?.topic || '',
+  }));
+
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [initialError, setInitialError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+
+  const [generating, setGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState('');
+  const [quiz, setQuiz] = useState(null);
+
+  const requestInProgress = useRef(false);
+
+
+  // Load subjects and learner profile
+
+  useEffect(() => {
+
+    let active = true;
+
+    async function loadQuizCentre() {
+
+      setInitialLoading(true);
+      setInitialError('');
+
+      try {
+
+        const [catalogData, profileData] =
+          await Promise.all([
+            getLearningCatalog(token),
+            getProfile(token),
+          ]);
+
+        if (!active) return;
+
+        setCatalog(catalogData);
+        setProfile(profileData);
+
+      } catch (error) {
+
+        if (!active) return;
+
+        if (error.status === 401 || error.status === 403) {
+          logout();
+          return;
+        }
+
+        setInitialError(
+          error.message || 'Unable to load your Quiz Centre.'
+        );
+
+      } finally {
+
+        if (active) {
+          setInitialLoading(false);
+        }
+
+      }
+
+    }
+
+    loadQuizCentre();
+
+    return () => {
+      active = false;
+    };
+
+  }, [token, logout, retryCount]);
+
+
+  // Update individual form fields
+
+  function updateField(field, value) {
+
+    setForm(previous => ({
+      ...previous,
+      [field]: value,
+    }));
+
+    setGenerationError('');
+
+  }
+
+
+  // Determine effective personalization
+
+  const personalized = Boolean(
+    form.personalize &&
+    profile?.personalization_enabled
+  );
+
+  const effectiveDifficulty =
+    form.difficulty !== 'automatic'
+      ? form.difficulty
+      : personalized
+        ? profile?.skill_level || 'beginner'
+        : 'beginner';
+
+  const questionStyleLabel =
+    QUESTION_STYLE_OPTIONS.find(
+      option => option.value === form.question_style
+    )?.label || 'Smart mix';
+
+
+  // Reset customization
+
+  function resetCustomization() {
+
+    setForm(previous => ({
+      ...previous,
+      difficulty: DEFAULT_QUIZ_REQUEST.difficulty,
+      question_count: DEFAULT_QUIZ_REQUEST.question_count,
+      question_style: DEFAULT_QUIZ_REQUEST.question_style,
+      personalize: DEFAULT_QUIZ_REQUEST.personalize,
+    }));
+
+    setGenerationError('');
+
+  }
+
+
+  // Switch from lesson-based quiz to independent quiz
+
+  function clearSourceLesson() {
+
+    setSourceLesson(null);
+
+    setForm(previous => ({
+      ...previous,
+      subject: '',
+      topic: '',
+    }));
+
+    setGenerationError('');
+
+  }
+
+
+  // Generate quiz through the backend API
+
+  async function handleGenerateQuiz(event) {
+
+    event.preventDefault();
+
+    if (requestInProgress.current) return;
+
+    const subject = form.subject;
+    const topic = form.topic.trim();
+
+    if (!sourceLesson && (!subject || topic.length < 2)) {
+
+      setGenerationError(
+        'Please select a subject and enter a valid topic.'
+      );
+
+      return;
+
+    }
+
+    const quizSettings = {
+      difficulty: form.difficulty,
+      question_count: form.question_count,
+      question_style: form.question_style,
+      personalize: personalized,
+    };
+
+    const requestData = sourceLesson
+
+      ? {
+          ...quizSettings,
+          lesson_id: sourceLesson.id,
+        }
+
+      : {
+          ...quizSettings,
+          subject,
+          topic,
+        };
+
+    requestInProgress.current = true;
+
+    setGenerating(true);
+    setGenerationError('');
+
+    try {
+
+      const result = await generateQuiz(
+        requestData,
+        token
+      );
+
+      setQuiz(result);
+
+      showToast(
+        'Your quiz is ready!',
+        'success'
+      );
+
+    } catch (error) {
+
+      if (error.status === 401 || error.status === 403) {
+
+        logout();
+        return;
+
+      }
+
+      setGenerationError(
+        error.message ||
+        'Unable to prepare your quiz. Please try again.'
+      );
+
+    } finally {
+
+      requestInProgress.current = false;
+
+      setGenerating(false);
+
+    }
+
+  }
+
+
+  // Initial loading state
+
+  if (initialLoading) {
+
+    return (
+
+      <div className="quiz-centre-loading">
+
+        <AILoader
+          title="Preparing your Quiz Centre"
+          message="Loading your subjects and learning preferences."
+        />
+
+      </div>
+
+    );
+
+  }
+
+
+  // Initial error state
+
+  if (initialError) {
+
+    return (
+
+      <div className="quiz-centre-error">
+
+        <AlertCircle size={36} />
+
+        <h2>Unable to load Quiz Centre</h2>
+
+        <p>{initialError}</p>
+
+        <Button
+          onClick={() =>
+            setRetryCount(previous => previous + 1)
+          }
+        >
+          Try again
+        </Button>
+
+      </div>
+
+    );
+
+  }
+
+
+  // AI generation loading state
+
+  if (generating) {
+
+    return (
+
+      <div className="quiz-centre-loading">
+
+        <AILoader
+          title={
+            personalized
+              ? 'Preparing your personalized quiz'
+              : 'Preparing your quiz'
+          }
+          message={
+            sourceLesson
+              ? 'Creating questions based on your saved lesson.'
+              : 'Creating questions to help you practise and strengthen your understanding.'
+          }
+        />
+
+      </div>
+
+    );
+
+  }
+
+
+  // Interactive Quiz Player
+
+  if (quiz) {
+
+    return (
+
+      <div className="quiz-centre">
+
+        <QuizPlayer
+          key={quiz.id}
+          quiz={quiz}
+          onExit={() => setQuiz(null)}
+        />
+
+      </div>
+
+    );
+
+  }
+
+
+  // Quiz configuration page
+
+  return (
+
+    <div className="quiz-centre">
+
+      {/* Hero banner */}
+
+      <section className="quiz-hero">
+
+        <div className="quiz-hero-content">
+
+          <span className="quiz-eyebrow">
+            PRACTICE. REFLECT. IMPROVE.
+          </span>
+
+          <h1>Quiz Centre</h1>
+
+          <p>
+            Put your knowledge into practice,
+            one question at a time.
+          </p>
+
+        </div>
+
+        <div
+          className="quiz-hero-art"
+          aria-hidden="true"
+        >
+
+          <ClipboardCheck
+            size={76}
+            strokeWidth={1.2}
+          />
+
+          <Sparkles
+            size={30}
+            className="quiz-hero-sparkle"
+          />
+
+        </div>
+
+      </section>
+
+
+      {/* Quiz configuration form */}
+
+      <form
+        className="quiz-form"
+        onSubmit={handleGenerateQuiz}
+      >
+
+        <div className="quiz-form-heading">
+
+          <h2>
+            {sourceLesson
+              ? 'Practise what you have learned'
+              : 'What would you like to practise?'}
+          </h2>
+
+          <p>
+            {sourceLesson
+              ? 'Prepare an assessment based on your saved lesson.'
+              : 'Choose a subject and topic to create your next assessment.'}
+          </p>
+
+        </div>
+
+
+        {/* Selected lesson */}
+
+        {sourceLesson && (
+
+          <section className="quiz-source-lesson">
+
+            <div className="quiz-source-icon">
+
+              <BookOpen size={25} />
+
+            </div>
+
+            <div className="quiz-source-details">
+
+              <span className="quiz-source-label">
+                BASED ON YOUR LESSON
+              </span>
+
+              <h3>{sourceLesson.title}</h3>
+
+              <p>
+                Questions will focus on concepts
+                covered in this saved lesson.
+              </p>
+
+              <button
+                type="button"
+                className="quiz-source-switch"
+                onClick={clearSourceLesson}
+              >
+                Switch to a different topic
+              </button>
+
+            </div>
+
+          </section>
+
+        )}
+
+
+        <fieldset className="quiz-fields">
+
+          {/* Subject and topic */}
+
+          <div className="quiz-input-grid">
+
+            <div className="quiz-field">
+
+              <label htmlFor="quiz-subject">
+                <span>01</span> Choose your subject
+              </label>
+
+              <select
+                id="quiz-subject"
+                value={form.subject}
+                required
+                disabled={Boolean(sourceLesson)}
+                onChange={event =>
+                  updateField(
+                    'subject',
+                    event.target.value
+                  )
+                }
+              >
+
+                <option value="">
+                  Select a subject
+                </option>
+
+                {Object.entries(
+                  catalog?.subject_categories || {}
+                ).map(([category, subjects]) => (
+
+                  <optgroup
+                    key={category}
+                    label={category}
+                  >
+
+                    {subjects.map(subject => (
+
+                      <option
+                        key={subject}
+                        value={subject}
+                      >
+                        {subject}
+                      </option>
+
+                    ))}
+
+                  </optgroup>
+
+                ))}
+
+              </select>
+
+            </div>
+
+
+            <div className="quiz-field">
+
+              <label htmlFor="quiz-topic">
+                <span>02</span> Enter your topic
+              </label>
+
+              <input
+                id="quiz-topic"
+                type="text"
+                placeholder="e.g. Lists, functions, recursion"
+                value={form.topic}
+                minLength={2}
+                maxLength={200}
+                required
+                readOnly={Boolean(sourceLesson)}
+                onChange={event =>
+                  updateField(
+                    'topic',
+                    event.target.value
+                  )
+                }
+              />
+
+            </div>
+
+          </div>
+
+
+          {/* Personalization summary */}
+
+          <div className="quiz-personalization">
+
+            <div className="quiz-personalization-title">
+
+              {personalized
+                ? <CheckCircle2 size={21} />
+                : <GraduationCap size={21} />
+              }
+
+              <strong>
+                {personalized
+                  ? 'Personalized for you'
+                  : 'Standard quiz experience'}
+              </strong>
+
+            </div>
+
+            <p>
+              {personalized
+                ? 'Your saved learning preferences will help shape this quiz.'
+                : 'Your selected quiz settings will be used without personalization.'}
+            </p>
+
+            <div className="quiz-profile-tags">
+
+              <span>
+                <ListChecks size={16} />
+                {form.question_count} questions
+              </span>
+
+              <span>
+                <GraduationCap size={16} />
+                {DIFFICULTY_LABELS[effectiveDifficulty]}
+              </span>
+
+              <span>
+                <Layers size={16} />
+                {questionStyleLabel}
+              </span>
+
+            </div>
+
+          </div>
+
+
+          {/* Optional customization */}
+
+          <div className="quiz-customization">
+
+            <button
+              type="button"
+              className="quiz-customize-trigger"
+              aria-expanded={customizeOpen}
+              aria-controls="quiz-custom-options"
+              onClick={() =>
+                setCustomizeOpen(previous => !previous)
+              }
+            >
+
+              <SlidersHorizontal size={19} />
+
+              <span>Customize your quiz</span>
+
+              <span className="quiz-optional">
+                Optional
+              </span>
+
+              <ChevronDown
+                size={19}
+                className={
+                  customizeOpen ? 'chevron-open' : ''
+                }
+              />
+
+            </button>
+
+
+            <div
+              id="quiz-custom-options"
+              className="quiz-custom-options"
+              hidden={!customizeOpen}
+            >
+
+              <div className="quiz-custom-grid">
+
+                {/* Difficulty */}
+
+                <div className="quiz-field">
+
+                  <label htmlFor="quiz-difficulty">
+                    Difficulty level
+                  </label>
+
+                  <select
+                    id="quiz-difficulty"
+                    value={form.difficulty}
+                    onChange={event =>
+                      updateField(
+                        'difficulty',
+                        event.target.value
+                      )
+                    }
+                  >
+
+                    {QUIZ_DIFFICULTY_OPTIONS.map(option => (
+
+                      <option
+                        key={option.value}
+                        value={option.value}
+                      >
+                        {option.label}
+                      </option>
+
+                    ))}
+
+                  </select>
+
+                  <small className="quiz-field-hint">
+
+                    {QUIZ_DIFFICULTY_OPTIONS.find(
+                      option => option.value === form.difficulty
+                    )?.description}
+
+                  </small>
+
+                </div>
+
+
+                {/* Question count */}
+
+                <fieldset className="quiz-count-fieldset">
+
+                  <legend>Number of questions</legend>
+
+                  <div className="quiz-count-options">
+
+                    {QUESTION_COUNT_OPTIONS.map(count => (
+
+                      <label
+                        key={count}
+                        className={
+                          `quiz-count-option ${
+                            form.question_count === count
+                              ? 'selected'
+                              : ''
+                          }`
+                        }
+                      >
+
+                        <input
+                          type="radio"
+                          name="quiz-question-count"
+                          value={count}
+                          checked={form.question_count === count}
+                          onChange={() =>
+                            updateField('question_count', count)
+                          }
+                        />
+
+                        <span>{count}</span>
+
+                      </label>
+
+                    ))}
+
+                  </div>
+
+                  <small className="quiz-field-hint">
+                    Choose how much you would like to practise.
+                  </small>
+
+                </fieldset>
+
+              </div>
+
+
+              {/* Question style */}
+
+              <div className="quiz-field">
+
+                <label htmlFor="quiz-question-style">
+                  Question style
+                </label>
+
+                <select
+                  id="quiz-question-style"
+                  value={form.question_style}
+                  onChange={event =>
+                    updateField(
+                      'question_style',
+                      event.target.value
+                    )
+                  }
+                >
+
+                  {QUESTION_STYLE_OPTIONS.map(option => (
+
+                    <option
+                      key={option.value}
+                      value={option.value}
+                    >
+                      {option.label}
+                    </option>
+
+                  ))}
+
+                </select>
+
+                <small className="quiz-field-hint">
+
+                  {QUESTION_STYLE_OPTIONS.find(
+                    option => option.value === form.question_style
+                  )?.description}
+
+                </small>
+
+              </div>
+
+
+              {/* Personalization preference */}
+
+              <label className="quiz-personalization-checkbox">
+
+                <input
+                  type="checkbox"
+                  checked={personalized}
+                  disabled={!profile?.personalization_enabled}
+                  onChange={event =>
+                    updateField(
+                      'personalize',
+                      event.target.checked
+                    )
+                  }
+                />
+
+                <span>
+
+                  <strong>Use my learning preferences</strong>
+
+                  <small>
+
+                    {!profile?.personalization_enabled
+                      ? 'Personalization is disabled in your learning profile.'
+                      : 'Tailor this quiz to your saved learning preferences.'}
+
+                  </small>
+
+                </span>
+
+              </label>
+
+
+              {/* Reset customization */}
+
+              <button
+                type="button"
+                className="quiz-reset-button"
+                onClick={resetCustomization}
+              >
+                Reset to recommended settings
+              </button>
+
+            </div>
+
+          </div>
+
+        </fieldset>
+
+
+        {/* Generation error */}
+
+        {generationError && (
+
+          <div
+            className="quiz-generation-error"
+            role="alert"
+          >
+
+            <AlertCircle size={20} />
+
+            <div>
+
+              <strong>We couldn't prepare your quiz</strong>
+
+              <p>{generationError}</p>
+
+            </div>
+
+          </div>
+
+        )}
+
+
+        {/* Generate button */}
+
+        <Button
+          type="submit"
+          className="quiz-generate-button"
+          disabled={
+            generating ||
+            (
+              !sourceLesson &&
+              (
+                !form.subject ||
+                form.topic.trim().length < 2
+              )
+            )
+          }
+        >
+
+          <Sparkles size={20} />
+
+          Generate my quiz
+
+          <ArrowRight size={18} />
+
+        </Button>
+
+
+        {/* AI accuracy disclosure */}
+
+        <p className="quiz-accuracy-note">
+
+          <AlertCircle size={16} />
+
+          <span>
+            AI-generated questions may contain inaccuracies.
+            Use quizzes to support your learning.
+          </span>
+
+        </p>
+
+      </form>
+
+    </div>
+
+  );
+
+}
+
+export default QuizCentre;

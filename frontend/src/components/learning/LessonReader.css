@@ -539,3 +539,69 @@
   }
 
 }
+
+/* Lesson-to-quiz integration */
+
+.lesson-practice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 28px;
+  background: var(--color-hero);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.lesson-practice-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.lesson-practice-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.lesson-practice-content h2 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+.lesson-practice-content p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+@media (max-width: 480px) {
+
+  .lesson-practice-card {
+    padding: 20px;
+  }
+
+  .lesson-practice-content {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .lesson-practice-content h2 {
+    font-size: 19px;
+  }
+
+  .lesson-practice-card > button {
+    width: 100%;
+  }
+
+}
