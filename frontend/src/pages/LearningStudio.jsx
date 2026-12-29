@@ -33,6 +33,7 @@ import { getProfile } from '../services/profileService';
 import {
   CONTENT_TYPE_UI,
   DEFAULT_LEARNING_REQUEST,
+  KNOWLEDGE_SOURCE_OPTIONS,
 } from '../constants/learningStudioOptions';
 
 import './LearningStudio.css';
@@ -805,6 +806,94 @@ function LearningStudio() {
 
                     </label>
 
+                    {/* Knowledge source selection */}
+
+<fieldset className="studio-knowledge-fieldset">
+
+  <legend>Knowledge source</legend>
+
+  <div className="studio-knowledge-options">
+
+    {KNOWLEDGE_SOURCE_OPTIONS.map(option => {
+
+      const Icon = option.icon;
+
+      const selected =
+        form.knowledge_source === option.value;
+
+      return (
+
+        <label
+          key={option.value}
+          className={
+            `studio-knowledge-option ${
+              selected ? 'selected' : ''
+            }`
+          }
+        >
+
+          <input
+            type="radio"
+            name="knowledge_source"
+            value={option.value}
+            checked={selected}
+            onChange={event =>
+              updateField(
+                'knowledge_source',
+                event.target.value
+              )
+            }
+          />
+
+          <div className="studio-knowledge-content">
+
+            <div className="studio-knowledge-title">
+
+              <strong>{option.label}</strong>
+
+              {option.recommended && (
+
+                <span className="studio-recommended-tag">
+                  Recommended
+                </span>
+
+              )}
+
+            </div>
+
+            <small>{option.description}</small>
+
+          </div>
+
+          <Icon
+            size={21}
+            className="studio-knowledge-icon"
+            aria-hidden="true"
+          />
+
+        </label>
+
+      );
+
+    })}
+
+  </div>
+
+  <p className="studio-knowledge-note">
+
+    <AlertCircle size={16} />
+
+    <span>
+      Relevant excerpts from your uploaded materials
+      may be sent to our AI providers during generation.
+      AI-generated explanations may contain inaccuracies
+      or information beyond your source materials.
+    </span>
+
+  </p>
+
+</fieldset>
+
 
                     {/* Additional instructions */}
 
@@ -1006,13 +1095,19 @@ function LearningStudio() {
         >
 
           <AILoader
-            title="Creating your learning experience"
-            message={
-              personalized
-                ? 'Our AI is preparing content using your topic and learning preferences. This may take a moment.'
-                : 'Our AI is preparing content based on your selected topic and learning format.'
-            }
-          />
+  title="Creating your learning experience"
+  message={
+    form.knowledge_source === 'ai_only'
+
+      ? 'Our AI is preparing your lesson using general knowledge and your selected learning settings.'
+
+      : form.knowledge_source === 'documents_only'
+
+        ? 'Searching your study materials and preparing a document-focused lesson.'
+
+        : 'Searching for relevant study materials and preparing your personalized learning experience.'
+  }
+/>
 
           <p className="studio-wait-note">
 

@@ -380,3 +380,64 @@
     transition: none;
   }
 }
+
+/* ========================================
+   Document indexing states
+======================================== */
+
+.library-status.extracted,
+.library-status.processing {
+  color: var(--color-warning);
+}
+
+.library-status.indexing_failed {
+  color: var(--color-error);
+
+  border-color: color-mix(
+    in srgb,
+    var(--color-error) 35%,
+    var(--color-border)
+  );
+
+  background: color-mix(
+    in srgb,
+    var(--color-error) 7%,
+    var(--color-surface)
+  );
+}
+
+.library-index-note {
+  margin: -4px 0 0;
+
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.library-card-actions .library-index-button {
+  color: var(--color-accent);
+}
+
+.library-spin {
+  animation: library-spin 1s linear infinite;
+}
+
+@keyframes library-spin {
+
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .library-spin {
+    animation: none;
+  }
+
+}

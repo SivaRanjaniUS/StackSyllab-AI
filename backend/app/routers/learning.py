@@ -1,20 +1,20 @@
+import logging
+
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
 )
 
-from sqlalchemy.exc import SQLAlchemyError
-from app.models.lesson import Lesson
-from app.schemas.learning import SavedLessonResponse
-
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 
 from app.models.user import User
+from app.models.lesson import Lesson
 from app.models.learning_profile import LearningProfile
 
 from app.schemas.profile import ProfileRequest
@@ -22,6 +22,8 @@ from app.schemas.profile import ProfileRequest
 from app.schemas.learning import (
     LearningRequest,
     LearningResponse,
+    SavedLessonResponse,
+    RetrievalMetadata,
 )
 
 from app.constants.learning_catalog import (
@@ -32,9 +34,17 @@ from app.constants.learning_catalog import (
 
 from app.services.learning_service import (
     generate_learning_content,
+    InsufficientStudyMaterialError,
+)
+
+from app.services.rag_service import (
+    get_learning_context,
 )
 
 from app.services.ai_service import AIServiceError
+
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(
@@ -74,6 +84,7 @@ def generate_lesson(
     )
 
     if profile is None:
+
         raise HTTPException(
             status_code=409,
             detail="Please complete your learning profile first.",
@@ -84,25 +95,76 @@ def generate_lesson(
         from_attributes=True,
     )
 
-    # Release the database transaction before AI generation
+    # Retrieve authorized study materials.
+
+    try:
+
+        rag_context = get_learning_context(
+            db=db,
+            user_id=user_id,
+            subject=data.subject,
+            topic=data.topic,
+            knowledge_source=data.knowledge_source,
+        )
+
+    except Exception as error:
+
+        db.rollback()
+
+        logger.exception(
+            "Study material retrieval failed"
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Study material retrieval is temporarily "
+                "unavailable. Please try again or select "
+                "AI knowledge only."
+            ),
+        ) from error
+
+    # Release the database transaction before AI generation.
+
     db.rollback()
 
     try:
+
         result = generate_learning_content(
             data,
             profile_data,
+            rag_context=rag_context,
         )
 
+    except InsufficientStudyMaterialError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
+
     except AIServiceError as error:
+
         raise HTTPException(
             status_code=503,
             detail=str(error),
         ) from error
 
-    # Validate the generated response
     result = LearningResponse.model_validate(result)
 
-    # Prepare the database record
+    # Store lesson content and retrieval metadata
+    # together in our existing JSONB column.
+
+    stored_content = result.lesson.model_dump(
+        mode="json"
+    )
+
+    stored_content["retrieval_metadata"] = (
+        result.retrieval_metadata.model_dump(
+            mode="json"
+        )
+    )
+
     saved_lesson = Lesson(
         user_id=user_id,
         subject=result.subject,
@@ -112,18 +174,20 @@ def generate_lesson(
         personalized=result.personalized,
         custom_instructions=data.custom_instructions,
         title=result.lesson.title,
-        content=result.lesson.model_dump(mode="json"),
+        content=stored_content,
         provider=result.provider,
         model=result.model,
         fallback_used=result.fallback_used,
     )
 
     try:
+
         db.add(saved_lesson)
         db.commit()
         db.refresh(saved_lesson)
 
     except SQLAlchemyError as error:
+
         db.rollback()
 
         raise HTTPException(
@@ -137,6 +201,7 @@ def generate_lesson(
         created_at=saved_lesson.created_at,
         custom_instructions=saved_lesson.custom_instructions,
     )
+
 
 @router.get(
     "/lessons/{lesson_id}",
@@ -156,10 +221,27 @@ def get_saved_lesson(
     )
 
     if lesson is None:
+
         raise HTTPException(
             status_code=404,
             detail="Lesson not found.",
         )
+
+    # Copy the JSON so that the original
+    # database object is not modified.
+
+    stored_content = dict(lesson.content)
+
+    metadata = stored_content.pop(
+        "retrieval_metadata",
+        None,
+    )
+
+    retrieval_metadata = (
+        RetrievalMetadata.model_validate(metadata)
+        if metadata is not None
+        else RetrievalMetadata()
+    )
 
     return SavedLessonResponse(
         id=lesson.id,
@@ -172,6 +254,7 @@ def get_saved_lesson(
         model=lesson.model,
         fallback_used=lesson.fallback_used,
         custom_instructions=lesson.custom_instructions,
-        lesson=lesson.content,
+        lesson=stored_content,
+        retrieval_metadata=retrieval_metadata,
         created_at=lesson.created_at,
     )

@@ -7,6 +7,7 @@ from app.schemas.learning import (
     LearningRequest,
     LearningResponse,
     LessonContent,
+    RetrievalMetadata,
 )
 
 from app.schemas.profile import ProfileRequest
@@ -24,11 +25,14 @@ from app.services.ai_service import (
 logger = logging.getLogger(__name__)
 
 
+class InsufficientStudyMaterialError(Exception):
+    pass
+
+
 def parse_lesson_content(raw_content: str):
 
     cleaned_content = raw_content.strip()
 
-    # Remove Markdown fences if present
     cleaned_content = re.sub(
         r"\A```(?:json)?\s*",
         "",
@@ -64,26 +68,74 @@ def parse_lesson_content(raw_content: str):
 def generate_learning_content(
     request: LearningRequest,
     profile: ProfileRequest,
+    rag_context: dict | None = None,
 ):
 
-    # Step 1: Build personalized prompt
+    rag_context = rag_context or {
+        "chunks": [],
+        "sources": [],
+        "rag_used": False,
+    }
+
+    if request.knowledge_source == "ai_only":
+
+        rag_context = {
+            "chunks": [],
+            "sources": [],
+            "rag_used": False,
+        }
+
+    retrieved_chunks = rag_context["chunks"]
+
+    # Stop document-only generation if retrieval
+    # did not find relevant study materials.
+
+    if (
+        request.knowledge_source == "documents_only"
+        and not retrieved_chunks
+    ):
+
+        raise InsufficientStudyMaterialError(
+            "No relevant study materials were found "
+            "for this topic. Upload relevant PDFs "
+            "or choose another knowledge source."
+        )
+
+    # Step 1: Build the augmented personalized prompt.
+
     prompt_data = build_learning_prompt(
         request,
         profile,
+        retrieved_chunks=retrieved_chunks,
     )
 
-    # Step 2: Generate AI content
+    # Step 2: Generate AI content.
+
     ai_result = generate_ai_content(
         prompt=prompt_data["prompt"],
         system_prompt=prompt_data["system_prompt"],
     )
 
-    # Step 3: Validate generated content
+    # Step 3: Validate the generated lesson.
+
     lesson = parse_lesson_content(
         ai_result["content"]
     )
 
-    # Step 4: Return structured response
+    # Step 4: Construct genuine source metadata.
+
+    retrieval_metadata = RetrievalMetadata(
+        knowledge_source=request.knowledge_source,
+        rag_used=bool(retrieved_chunks),
+        sources=(
+            rag_context["sources"]
+            if retrieved_chunks
+            else []
+        ),
+    )
+
+    # Step 5: Return structured response.
+
     return LearningResponse(
         subject=request.subject,
         topic=request.topic,
@@ -97,4 +149,5 @@ def generate_learning_content(
         fallback_used=ai_result["fallback_used"],
 
         lesson=lesson,
+        retrieval_metadata=retrieval_metadata,
     )

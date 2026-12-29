@@ -1,5 +1,4 @@
 from typing import Literal
-
 from datetime import datetime
 
 from pydantic import (
@@ -17,6 +16,13 @@ from app.constants.learning_catalog import (
 from app.schemas.profile import SkillLevel
 
 
+KnowledgeSource = Literal[
+    "automatic",
+    "ai_only",
+    "documents_only",
+]
+
+
 class LearningRequest(BaseModel):
 
     model_config = ConfigDict(
@@ -27,7 +33,7 @@ class LearningRequest(BaseModel):
 
     topic: str = Field(
         min_length=2,
-        max_length=200
+        max_length=200,
     )
 
     content_type: str = "explanation"
@@ -36,9 +42,11 @@ class LearningRequest(BaseModel):
 
     personalize: bool = True
 
+    knowledge_source: KnowledgeSource = "automatic"
+
     custom_instructions: str = Field(
         default="",
-        max_length=500
+        max_length=500,
     )
 
     @field_validator("subject")
@@ -115,6 +123,24 @@ class LessonContent(BaseModel):
     )
 
 
+class DocumentSource(BaseModel):
+
+    document_id: int
+    filename: str
+    page: int = Field(ge=1)
+
+
+class RetrievalMetadata(BaseModel):
+
+    knowledge_source: KnowledgeSource = "ai_only"
+
+    rag_used: bool = False
+
+    sources: list[DocumentSource] = Field(
+        default_factory=list
+    )
+
+
 class LearningResponse(BaseModel):
 
     subject: str
@@ -129,6 +155,11 @@ class LearningResponse(BaseModel):
     fallback_used: bool
 
     lesson: LessonContent
+
+    retrieval_metadata: RetrievalMetadata = Field(
+        default_factory=RetrievalMetadata
+    )
+
 
 class SavedLessonResponse(LearningResponse):
 

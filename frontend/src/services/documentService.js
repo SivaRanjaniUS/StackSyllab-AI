@@ -93,3 +93,15 @@ export function deleteDocument(documentId, token) {
   );
 
 }
+
+export function indexDocument(documentId, token) {
+
+  return apiRequest(
+    `/api/documents/${documentId}/index`,
+    {
+      method: 'POST',
+      token,
+    }
+  );
+
+}

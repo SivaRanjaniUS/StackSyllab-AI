@@ -32,6 +32,14 @@ from app.services.document_service import (
     delete_pdf,
 )
 
+from app.services.document_indexing_service import (
+    index_saved_document,
+)
+
+from app.services.vector_service import (
+    delete_document_vectors,
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +50,7 @@ router = APIRouter(
 )
 
 
-# Upload and process a PDF
+# Upload, extract and index a PDF
 
 @router.post(
     "/upload",
@@ -96,8 +104,7 @@ def upload_document(
             detail="PDF files must not exceed 10 MB.",
         )
 
-    # Release the database transaction
-    # before processing the PDF.
+    # Release transaction before PDF extraction.
 
     db.rollback()
 
@@ -132,9 +139,7 @@ def upload_document(
         db.flush()
         db.refresh(document)
 
-        response = DocumentResponse.model_validate(
-            document
-        )
+        document_id = document.id
 
         db.commit()
 
@@ -145,9 +150,11 @@ def upload_document(
         if storage_name:
 
             try:
+
                 delete_pdf(storage_name)
 
             except OSError:
+
                 logger.exception(
                     "Unable to clean up uploaded PDF"
                 )
@@ -159,7 +166,43 @@ def upload_document(
             detail="Unable to save your document.",
         ) from error
 
-    return response
+    # Automatically index the saved document.
+
+    try:
+
+        indexed_document = index_saved_document(
+            db=db,
+            user_id=user_id,
+            document_id=document_id,
+        )
+
+    except SQLAlchemyError as error:
+
+        db.rollback()
+
+        logger.exception(
+            "Unable to update document indexing status"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Your PDF was saved, but indexing "
+                "could not be completed. "
+                "Please check your Knowledge Library."
+            ),
+        ) from error
+
+    if indexed_document is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Document no longer exists.",
+        )
+
+    return DocumentResponse.model_validate(
+        indexed_document
+    )
 
 
 # List the authenticated user's documents
@@ -187,6 +230,52 @@ def list_documents(
     ).all()
 
     return documents
+
+
+# Index an existing document or retry indexing
+
+@router.post(
+    "/{document_id}/index",
+    response_model=DocumentResponse,
+)
+def retry_document_indexing(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+
+    user_id = current_user.id
+
+    try:
+
+        document = index_saved_document(
+            db=db,
+            user_id=user_id,
+            document_id=document_id,
+        )
+
+    except SQLAlchemyError as error:
+
+        db.rollback()
+
+        logger.exception(
+            "Unable to index document %s",
+            document_id,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to complete document indexing.",
+        ) from error
+
+    if document is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found.",
+        )
+
+    return DocumentResponse.model_validate(document)
 
 
 # View the original PDF
@@ -235,7 +324,7 @@ def view_document(
     )
 
 
-# Delete a document
+# Delete document and associated vectors
 
 @router.delete(
     "/{document_id}",
@@ -247,12 +336,16 @@ def remove_document(
     db: Session = Depends(get_db),
 ):
 
+    user_id = current_user.id
+
     document = db.scalar(
 
-        select(Document).where(
+        select(Document)
+        .where(
             Document.id == document_id,
-            Document.user_id == current_user.id,
+            Document.user_id == user_id,
         )
+        .with_for_update()
 
     )
 
@@ -264,6 +357,8 @@ def remove_document(
         )
 
     storage_name = document.storage_name
+
+    # Delete the PostgreSQL record first.
 
     try:
 
@@ -278,6 +373,24 @@ def remove_document(
             status_code=500,
             detail="Unable to delete your document.",
         ) from error
+
+    # Remove associated ChromaDB vectors.
+
+    try:
+
+        delete_document_vectors(
+            user_id=user_id,
+            document_id=document_id,
+        )
+
+    except Exception:
+
+        logger.exception(
+            "Unable to remove vectors for document %s",
+            document_id,
+        )
+
+    # Remove original PDF.
 
     try:
 

@@ -5,6 +5,9 @@ import {
   Zap,
   BookOpen,
   BriefcaseBusiness,
+  Sparkles,
+  Brain,
+  Library,
 } from 'lucide-react';
 
 
@@ -42,6 +45,34 @@ export const CONTENT_TYPE_UI = {
 
 };
 
+export const KNOWLEDGE_SOURCE_OPTIONS = [
+
+  {
+    value: 'automatic',
+    label: 'Automatic',
+    description:
+      'Combine relevant study materials with general AI knowledge.',
+    icon: Sparkles,
+    recommended: true,
+  },
+
+  {
+    value: 'ai_only',
+    label: 'AI knowledge only',
+    description:
+      'Generate lessons without accessing uploaded documents.',
+    icon: Brain,
+  },
+
+  {
+    value: 'documents_only',
+    label: 'Focus on my study materials',
+    description:
+      'Prioritize your uploaded materials and limit unsupported information. Relevant documents are required.',
+    icon: Library,
+  },
+
+];
 
 export const DEFAULT_LEARNING_REQUEST = {
 
@@ -54,6 +85,8 @@ export const DEFAULT_LEARNING_REQUEST = {
   skill_level: null,
 
   personalize: true,
+
+  knowledge_source: 'automatic',
 
   custom_instructions: '',
 

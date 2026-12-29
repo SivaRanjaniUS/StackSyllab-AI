@@ -12,6 +12,8 @@ import {
   AlertCircle,
   Clock,
   BookOpen,
+  RefreshCw,
+  LoaderCircle,
 } from 'lucide-react';
 
 import { useAuth } from '../context/useAuth';
@@ -26,6 +28,7 @@ import {
   uploadDocument,
   getDocumentFile,
   deleteDocument,
+  indexDocument,
 } from '../services/documentService';
 
 import './KnowledgeLibrary.css';
@@ -84,10 +87,12 @@ function KnowledgeLibrary() {
 
   const [deleting, setDeleting] = useState(false);
   const [viewingId, setViewingId] = useState(null);
+  const [indexingId, setIndexingId] = useState(null);
 
   const fileInputRef = useRef(null);
   const uploadInProgress = useRef(false);
   const deleteInProgress = useRef(false);
+  const indexInProgress = useRef(false);
 
 
   // Load private documents
@@ -143,9 +148,15 @@ function KnowledgeLibrary() {
 
   async function handleUpload(file) {
 
-    if (!file || uploadInProgress.current || loading) {
-      return;
-    }
+    if (
+  !file ||
+  uploadInProgress.current ||
+  indexInProgress.current ||
+  deleteInProgress.current ||
+  loading
+) {
+  return;
+}
 
     setUploadError('');
 
@@ -186,10 +197,28 @@ function KnowledgeLibrary() {
         ...previous,
       ]);
 
-      showToast(
-        'Your document was uploaded successfully!',
-        'success'
-      );
+      if (document.status === 'ready') {
+
+  showToast(
+    'Your document is ready for AI retrieval!',
+    'success'
+  );
+
+} else if (document.status === 'indexing_failed') {
+
+  showToast(
+    'PDF saved, but indexing failed. You can retry indexing below.',
+    'error'
+  );
+
+} else {
+
+  showToast(
+    'PDF saved successfully. Indexing is still required.',
+    'success'
+  );
+
+}
 
     } catch (error) {
 
@@ -237,7 +266,12 @@ function KnowledgeLibrary() {
 
     setDragging(false);
 
-    if (uploading || loading) return;
+    if (
+  uploading ||
+  loading ||
+  indexingId !== null ||
+  deleting
+) return;
 
     const files = event.dataTransfer.files;
 
@@ -324,14 +358,99 @@ function KnowledgeLibrary() {
 
   }
 
+  // Index or retry indexing a saved document
+
+async function handleIndex(document) {
+
+  if (
+    indexInProgress.current ||
+    deleteInProgress.current ||
+    uploadInProgress.current ||
+    loading
+  ) {
+    return;
+  }
+
+  if (
+    !['extracted', 'indexing_failed']
+      .includes(document.status)
+  ) {
+    return;
+  }
+
+  indexInProgress.current = true;
+
+  setIndexingId(document.id);
+
+  try {
+
+    const updatedDocument = await indexDocument(
+      document.id,
+      token
+    );
+
+    setDocuments(previous =>
+      previous.map(item =>
+        item.id === updatedDocument.id
+          ? updatedDocument
+          : item
+      )
+    );
+
+    if (updatedDocument.status === 'ready') {
+
+      showToast(
+        'Your document is ready for AI retrieval!',
+        'success'
+      );
+
+    } else {
+
+      showToast(
+        'Indexing could not be completed. Please try again.',
+        'error'
+      );
+
+    }
+
+  } catch (error) {
+
+    if (
+      error.status === 401 ||
+      error.status === 403
+    ) {
+      logout();
+      return;
+    }
+
+    showToast(
+      error.message || 'Unable to index your document.',
+      'error'
+    );
+
+  } finally {
+
+    indexInProgress.current = false;
+
+    setIndexingId(null);
+
+  }
+
+}
+
 
   // Delete the selected document
 
   async function handleDelete() {
 
-    if (!selectedDocument || deleteInProgress.current) {
-      return;
-    }
+    if (
+  !selectedDocument ||
+  deleteInProgress.current ||
+  indexInProgress.current ||
+  uploadInProgress.current
+) {
+  return;
+}
 
     deleteInProgress.current = true;
 
@@ -422,9 +541,14 @@ function KnowledgeLibrary() {
 
           event.preventDefault();
 
-          if (!uploading && !loading) {
-            setDragging(true);
-          }
+          if (
+  !uploading &&
+  !loading &&
+  indexingId === null &&
+  !deleting
+) {
+  setDragging(true);
+}
 
         }}
 
@@ -439,16 +563,21 @@ function KnowledgeLibrary() {
           accept=".pdf,application/pdf"
           onChange={handleFileChange}
           hidden
-          disabled={uploading || loading}
+         disabled={
+  uploading ||
+  loading ||
+  indexingId !== null ||
+  deleting
+}
         />
 
 
         {uploading ? (
 
           <AILoader
-            title="Processing your document"
-            message="Uploading your PDF and extracting readable text."
-          />
+  title="Preparing your study material"
+  message="Uploading your PDF, extracting text and creating searchable AI embeddings. This may take a moment."
+/>
 
         ) : (
 
@@ -463,7 +592,11 @@ function KnowledgeLibrary() {
             <p>Drag and drop your PDF here</p>
 
             <Button
-              disabled={loading}
+              disabled={
+  loading ||
+  indexingId !== null ||
+  deleting
+}
               onClick={() =>
                 fileInputRef.current?.click()
               }
@@ -633,74 +766,169 @@ function KnowledgeLibrary() {
 
 
               <div
-                className={
-                  `library-status ${
-                    document.status === 'ready'
-                      ? 'ready'
-                      : ''
-                  }`
-                }
-              >
+  className={
+    `library-status ${
+      indexingId === document.id
+        ? 'processing'
+        : document.status
+    }`
+  }
+  role="status"
+>
 
-                {document.status === 'ready' ? (
+  {indexingId === document.id ? (
 
-                  <>
-                    <CheckCircle2 size={15} />
-                    Ready for AI retrieval
-                  </>
+    <>
+      <LoaderCircle
+        size={15}
+        className="library-spin"
+      />
+      Indexing in progress
+    </>
 
-                ) : document.status === 'extracted' ? (
+  ) : document.status === 'ready' ? (
 
-                  <>
-                    <CheckCircle2 size={15} />
-                    Text extracted
-                  </>
+    <>
+      <CheckCircle2 size={15} />
+      Ready for AI retrieval
+    </>
 
-                ) : (
+  ) : document.status === 'extracted' ? (
 
-                  <>
-                    <Clock size={15} />
-                    {document.status}
-                  </>
+    <>
+      <Clock size={15} />
+      Text extracted
+    </>
 
-                )}
+  ) : document.status === 'indexing_failed' ? (
 
-              </div>
+    <>
+      <AlertCircle size={15} />
+      Indexing failed
+    </>
 
+  ) : document.status === 'processing' ? (
+
+    <>
+      <LoaderCircle
+        size={15}
+        className="library-spin"
+      />
+      Processing
+    </>
+
+  ) : (
+
+    <>
+      <Clock size={15} />
+      {document.status.replaceAll('_', ' ')}
+    </>
+
+  )}
+
+</div>
+
+
+{document.status === 'indexing_failed' &&
+  indexingId !== document.id && (
+
+    <p className="library-index-note">
+
+      Your PDF is saved, but it is not yet
+      available for AI retrieval. Retry indexing
+      to make it searchable.
+
+    </p>
+
+)}
+
+
+{document.status === 'extracted' &&
+  indexingId !== document.id && (
+
+    <p className="library-index-note">
+
+      Text extraction is complete.
+      Index this document to use it in AI lessons.
+
+    </p>
+
+)}
 
               <div className="library-card-actions">
 
-                <Button
-                  variant="ghost"
-                  disabled={viewingId !== null}
-                  onClick={() => handleView(document)}
-                >
+  <Button
+    variant="ghost"
+    disabled={viewingId !== null}
+    onClick={() => handleView(document)}
+  >
+    <Eye size={17} />
 
-                  <Eye size={17} />
+    {viewingId === document.id
+      ? 'Opening...'
+      : 'View PDF'}
 
-                  {viewingId === document.id
-                    ? 'Opening...'
-                    : 'View PDF'}
+  </Button>
 
-                </Button>
+  {/* Index or retry indexing */}
 
+  {(
+    document.status === 'extracted' ||
+    document.status === 'indexing_failed'
+  ) && (
 
-                <button
-                  type="button"
-                  className="library-delete-button"
-                  disabled={deleting}
-                  onClick={() =>
-                    setSelectedDocument(document)
-                  }
-                >
+    <Button
+      variant="secondary"
+      className="library-index-button"
+      disabled={
+        indexingId !== null ||
+        uploading ||
+        deleting
+      }
+      onClick={() => handleIndex(document)}
+    >
 
-                  <Trash2 size={17} />
+      {indexingId === document.id ? (
 
-                  Delete
+        <>
+          <LoaderCircle
+            size={16}
+            className="library-spin"
+          />
+          Indexing...
+        </>
 
-                </button>
+      ) : (
 
-              </div>
+        <>
+          <RefreshCw size={16} />
+
+          {document.status === 'indexing_failed'
+            ? 'Retry indexing'
+            : 'Index document'}
+        </>
+
+      )}
+
+    </Button>
+
+  )}
+
+  <button
+    type="button"
+    className="library-delete-button"
+    disabled={
+      deleting ||
+      uploading ||
+      indexingId !== null
+    }
+    onClick={() => setSelectedDocument(document)}
+  >
+    <Trash2 size={17} />
+    Delete
+  </button>
+
+</div>
 
             </article>
 
@@ -718,13 +946,15 @@ function KnowledgeLibrary() {
         <ShieldCheck size={23} />
 
         <div>
+<strong>Your study materials and privacy</strong>
 
-          <strong>Your knowledge stays private</strong>
-
-          <p>
-            Your uploaded documents are accessible
-            only through your authenticated account.
-          </p>
+<p>
+  Your uploaded documents are accessible through
+  your authenticated account. Relevant text excerpts
+  may be sent to our AI providers when generating
+  document-based lessons. Avoid uploading confidential
+  or sensitive information.
+</p>
 
         </div>
 

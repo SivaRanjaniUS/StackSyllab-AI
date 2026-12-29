@@ -8,6 +8,9 @@ import {
   Briefcase,
   ChevronDown,
   Database,
+  Library,
+  FileText,
+  Info,
 } from 'lucide-react';
 
 import CodeExample from './CodeExample';
@@ -55,6 +58,25 @@ function LessonReader({ result }) {
 
   const lesson = result.lesson;
 
+    const retrieval = result.retrieval_metadata;
+
+  const knowledgeSource =
+    retrieval?.knowledge_source || 'ai_only';
+
+  const ragUsed =
+    retrieval?.rag_used === true;
+
+  const sources =
+    retrieval?.sources || [];
+
+  const knowledgeLabel = ragUsed
+
+    ? knowledgeSource === 'documents_only'
+      ? 'Study materials focused'
+      : 'Study materials + AI knowledge'
+
+    : 'AI knowledge';
+
   return (
     <article className="lesson-reader">
 
@@ -82,6 +104,23 @@ function LessonReader({ result }) {
               Personalized
             </span>
           )}
+
+          <span
+  className={
+    `lesson-knowledge-tag ${
+      ragUsed ? 'rag-active' : ''
+    }`
+  }
+>
+
+  {ragUsed
+    ? <Library size={14} />
+    : <Info size={14} />
+  }
+
+  {knowledgeLabel}
+
+</span>
         </div>
 
         <p className="lesson-introduction">
@@ -197,6 +236,91 @@ function LessonReader({ result }) {
         questions={lesson.interview_questions}
         icon={Briefcase}
       />
+
+      {/* Study material references */}
+
+{ragUsed && sources.length > 0 && (
+
+  <section className="lesson-sources">
+
+    <h2 className="lesson-section-heading">
+
+      <Library size={22} />
+
+      Study materials referenced
+
+    </h2>
+
+    <p className="lesson-sources-description">
+
+      The following study materials were supplied
+      to the AI while generating this lesson.
+
+    </p>
+
+    <div className="lesson-source-list">
+
+      {sources.map(source => (
+
+        <div
+          className="lesson-source-item"
+          key={`${source.document_id}-${source.page}`}
+        >
+
+          <div className="lesson-source-icon">
+
+            <FileText size={22} />
+
+          </div>
+
+          <div className="lesson-source-details">
+
+            <strong>{source.filename}</strong>
+
+            <span>Page {source.page}</span>
+
+          </div>
+
+        </div>
+
+      ))}
+
+    </div>
+
+    <div className="lesson-source-disclaimer">
+
+      <Info size={17} />
+
+      <p>
+        These references identify materials supplied
+        during generation. Individual claims have not
+        been independently verified.
+      </p>
+
+    </div>
+
+  </section>
+
+)}
+
+
+{/* Automatic mode without relevant documents */}
+
+{knowledgeSource === 'automatic' && !ragUsed && (
+
+  <div className="lesson-source-notice">
+
+    <Info size={19} />
+
+    <p>
+      No relevant uploaded study materials were found
+      for this topic. This lesson was generated using
+      general AI knowledge.
+    </p>
+
+  </div>
+
+)}
 
 
       {/* End of lesson */}
