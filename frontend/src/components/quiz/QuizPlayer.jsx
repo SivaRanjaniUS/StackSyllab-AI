@@ -1,43 +1,112 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   ArrowLeft,
   ArrowRight,
   Clock,
   CheckCircle2,
-  ClipboardCheck,
   GraduationCap,
   X,
+  AlertCircle,
 } from 'lucide-react';
+
+import { useAuth } from '../../context/useAuth';
+import { useToast } from '../../context/useToast';
 
 import Button from '../ui/Button';
 import ConfirmModal from '../ui/ConfirmModal';
+
+import QuizResult from './QuizResult';
 
 import {
   DIFFICULTY_LABELS,
   QUESTION_STYLE_OPTIONS,
 } from '../../constants/quizOptions';
 
+import {
+  submitQuizAttempt,
+} from '../../services/quizService';
+
 import './QuizPlayer.css';
+
+
+function formatTime(seconds) {
+
+  const minutes = Math.floor(seconds / 60);
+
+  const remainingSeconds = seconds % 60;
+
+  return (
+    `${String(minutes).padStart(2, '0')}:` +
+    `${String(remainingSeconds).padStart(2, '0')}`
+  );
+
+}
 
 
 function QuizPlayer({ quiz, onExit }) {
 
+  const [attemptNumber, setAttemptNumber] = useState(0);
+
+  return (
+
+    <QuizAttemptPlayer
+      key={`${quiz.id}-${attemptNumber}`}
+      quiz={quiz}
+      onExit={onExit}
+      onRetry={() =>
+        setAttemptNumber(previous => previous + 1)
+      }
+    />
+
+  );
+
+}
+
+
+function QuizAttemptPlayer({ quiz, onExit, onRetry }) {
+
+  const { token, logout } = useAuth();
+
+  const { showToast } = useToast();
+
   const [currentIndex, setCurrentIndex] = useState(0);
+
   const [answers, setAnswers] = useState({});
 
   const [startedAt] = useState(() => Date.now());
+
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
-  const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
+  const [submissionId] = useState(
+    () => crypto.randomUUID()
+  );
 
-  const [completed, setCompleted] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] =
+    useState(false);
+
+  const [finishConfirmOpen, setFinishConfirmOpen] =
+    useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+
+  const [submissionError, setSubmissionError] =
+    useState('');
+
+  const [submissionPayload, setSubmissionPayload] =
+    useState(null);
+
+  const [result, setResult] = useState(null);
+
+  const requestInProgress = useRef(false);
+
+  const playerRef = useRef(null);
 
 
   // Quiz information
 
   const questions = quiz.questions;
+
   const totalQuestions = questions.length;
 
   const currentQuestion = questions[currentIndex];
@@ -46,15 +115,20 @@ function QuizPlayer({ quiz, onExit }) {
 
   const allAnswered = answeredCount === totalQuestions;
 
-  const progress = (answeredCount / totalQuestions) * 100;
+  const progress =
+    (answeredCount / totalQuestions) * 100;
 
   const isFirstQuestion = currentIndex === 0;
 
-  const isLastQuestion = currentIndex === totalQuestions - 1;
+  const isLastQuestion =
+    currentIndex === totalQuestions - 1;
+
+  const answersLocked = submissionPayload !== null;
 
   const questionTypeLabel =
     QUESTION_STYLE_OPTIONS.find(
-      option => option.value === currentQuestion.question_type
+      option =>
+        option.value === currentQuestion.question_type
     )?.label || 'Practice question';
 
 
@@ -62,30 +136,34 @@ function QuizPlayer({ quiz, onExit }) {
 
   useEffect(() => {
 
-    if (completed) return;
+    if (result || answersLocked) return;
 
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
 
       setElapsedSeconds(
-        Math.floor((Date.now() - startedAt) / 1000)
+        Math.max(
+          0,
+          Math.floor((Date.now() - startedAt) / 1000)
+        )
       );
 
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => window.clearInterval(interval);
 
-  }, [startedAt, completed]);
+  }, [startedAt, result, answersLocked]);
 
 
   // Warn before refreshing or closing the browser
 
   useEffect(() => {
 
-    if (completed) return;
+    if (result) return;
 
     function handleBeforeUnload(event) {
 
       event.preventDefault();
+
       event.returnValue = '';
 
     }
@@ -104,28 +182,26 @@ function QuizPlayer({ quiz, onExit }) {
 
     };
 
-  }, [completed]);
+  }, [result]);
 
 
-  // Format elapsed time
+  // Scroll to the beginning of the practice or result
 
-  function formatTime(seconds) {
+  useEffect(() => {
 
-    const minutes = Math.floor(seconds / 60);
+    playerRef.current?.scrollIntoView({
+      behavior: 'instant',
+      block: 'start',
+    });
 
-    const remainingSeconds = seconds % 60;
-
-    return (
-      `${String(minutes).padStart(2, '0')}:` +
-      `${String(remainingSeconds).padStart(2, '0')}`
-    );
-
-  }
+  }, [result]);
 
 
   // Store selected answer
 
   function selectAnswer(optionIndex) {
+
+    if (answersLocked || submitting) return;
 
     setAnswers(previous => ({
       ...previous,
@@ -139,7 +215,11 @@ function QuizPlayer({ quiz, onExit }) {
 
   function goToQuestion(index) {
 
-    if (index >= 0 && index < totalQuestions) {
+    if (
+      index >= 0 &&
+      index < totalQuestions &&
+      !submitting
+    ) {
 
       setCurrentIndex(index);
 
@@ -148,66 +228,101 @@ function QuizPlayer({ quiz, onExit }) {
   }
 
 
-  // Temporary completion handler
-  // Backend submission will be implemented in Session 15
+  // Submit quiz for server-side evaluation
 
-  function finishQuiz() {
+  async function finishQuiz() {
 
-    if (!allAnswered) return;
+    if (!allAnswered || requestInProgress.current) {
+      return;
+    }
 
-    setElapsedSeconds(
-      Math.floor((Date.now() - startedAt) / 1000)
-    );
+    const payload = submissionPayload || {
+
+      submission_id: submissionId,
+
+      answers: questions.map(question => ({
+        question_id: question.id,
+        selected_option_index: answers[question.id],
+      })),
+
+      duration_seconds: Math.max(
+        0,
+        Math.floor((Date.now() - startedAt) / 1000)
+      ),
+
+    };
+
+    requestInProgress.current = true;
+
+    setSubmissionPayload(payload);
+
+    setElapsedSeconds(payload.duration_seconds);
 
     setFinishConfirmOpen(false);
-    setCompleted(true);
+
+    setSubmitting(true);
+
+    setSubmissionError('');
+
+    try {
+
+      const response = await submitQuizAttempt(
+        quiz.id,
+        payload,
+        token
+      );
+
+      setResult(response);
+
+      showToast(
+        'Your practice attempt has been saved!',
+        'success'
+      );
+
+    } catch (error) {
+
+      if (error.status === 401 || error.status === 403) {
+
+        logout();
+
+        return;
+
+      }
+
+      setSubmissionError(
+        error.message ||
+        'Unable to retrieve your result. Please try again.'
+      );
+
+    } finally {
+
+      requestInProgress.current = false;
+
+      setSubmitting(false);
+
+    }
 
   }
 
 
-  // Temporary completion screen
+  // Display evaluated result
 
-  if (completed) {
+  if (result) {
 
     return (
 
-      <section className="quiz-ready-card">
+      <div
+        className="quiz-result-wrapper"
+        ref={playerRef}
+      >
 
-        <div className="quiz-ready-icon">
+        <QuizResult
+          result={result}
+          onRetry={onRetry}
+          onExit={onExit}
+        />
 
-          <CheckCircle2 size={38} />
-
-        </div>
-
-        <h2>Practice completed!</h2>
-
-        <p>{quiz.title}</p>
-
-        <div className="quiz-profile-tags">
-
-          <span>
-            <ClipboardCheck size={16} />
-            {answeredCount} of {totalQuestions} answered
-          </span>
-
-          <span>
-            <Clock size={16} />
-            {formatTime(elapsedSeconds)}
-          </span>
-
-        </div>
-
-        <p className="quiz-ready-note">
-          All questions have been answered.
-          Score calculation and attempt saving
-          are not available yet.
-        </p>
-
-        <Button onClick={onExit}>
-          Back to Quiz Centre
-        </Button>
-
-      </section>
+      </div>
 
     );
 
@@ -216,7 +331,10 @@ function QuizPlayer({ quiz, onExit }) {
 
   return (
 
-    <div className="quiz-player">
+    <div
+      className="quiz-player"
+      ref={playerRef}
+    >
 
       {/* Assessment header */}
 
@@ -248,6 +366,7 @@ function QuizPlayer({ quiz, onExit }) {
         <button
           type="button"
           className="quiz-exit-button"
+          disabled={submitting}
           onClick={() => setExitConfirmOpen(true)}
         >
 
@@ -345,12 +464,15 @@ function QuizPlayer({ quiz, onExit }) {
               <button
                 key={question.id}
                 type="button"
+                disabled={submitting}
                 className={[
                   'quiz-number-button',
                   isCurrent ? 'current' : '',
                   isAnswered ? 'answered' : '',
                 ].join(' ')}
-                aria-current={isCurrent ? 'step' : undefined}
+                aria-current={
+                  isCurrent ? 'step' : undefined
+                }
                 aria-label={
                   `Question ${index + 1}, ` +
                   `${isAnswered ? 'answered' : 'unanswered'}`
@@ -387,7 +509,10 @@ function QuizPlayer({ quiz, onExit }) {
 
         </div>
 
-        <fieldset className="quiz-answer-fieldset">
+        <fieldset
+          className="quiz-answer-fieldset"
+          disabled={answersLocked || submitting}
+        >
 
           <legend className="quiz-question-text">
 
@@ -454,14 +579,63 @@ function QuizPlayer({ quiz, onExit }) {
         </fieldset>
 
 
+        {/* Submission error */}
+
+        {submissionError && (
+
+          <div
+            className="quiz-submission-error"
+            role="alert"
+          >
+
+            <AlertCircle size={22} />
+
+            <div>
+
+              <strong>
+                We couldn't retrieve your quiz result.
+              </strong>
+
+              <p>{submissionError}</p>
+
+              <p>
+                Your submitted answers are preserved.
+                Try submitting again without changing them.
+              </p>
+
+            </div>
+
+          </div>
+
+        )}
+
+
+        {/* Submission status */}
+
+        {submitting && (
+
+          <div
+            className="quiz-submission-status"
+            role="status"
+          >
+
+            Evaluating and saving your practice attempt...
+
+          </div>
+
+        )}
+
+
         {/* Previous and next controls */}
 
         <div className="quiz-player-actions">
 
           <Button
             variant="secondary"
-            disabled={isFirstQuestion}
-            onClick={() => goToQuestion(currentIndex - 1)}
+            disabled={isFirstQuestion || submitting}
+            onClick={() =>
+              goToQuestion(currentIndex - 1)
+            }
           >
 
             <ArrowLeft size={18} />
@@ -470,10 +644,22 @@ function QuizPlayer({ quiz, onExit }) {
 
           </Button>
 
-          {isLastQuestion ? (
+          {answersLocked ? (
 
             <Button
-              disabled={!allAnswered}
+              loading={submitting}
+              disabled={submitting}
+              onClick={finishQuiz}
+            >
+
+              Retry submission
+
+            </Button>
+
+          ) : isLastQuestion ? (
+
+            <Button
+              disabled={!allAnswered || submitting}
               onClick={() => setFinishConfirmOpen(true)}
             >
 
@@ -486,7 +672,10 @@ function QuizPlayer({ quiz, onExit }) {
           ) : (
 
             <Button
-              onClick={() => goToQuestion(currentIndex + 1)}
+              disabled={submitting}
+              onClick={() =>
+                goToQuestion(currentIndex + 1)
+              }
             >
 
               Next question
@@ -521,7 +710,11 @@ function QuizPlayer({ quiz, onExit }) {
       <ConfirmModal
         open={exitConfirmOpen}
         title="Leave this quiz?"
-        message="Your current answers will be lost. The generated quiz itself remains saved."
+        message={
+          answersLocked
+            ? 'Your result may already have been saved. Leaving will end this practice session.'
+            : 'Your current answers will be lost. The generated quiz itself remains saved.'
+        }
         confirmText="Leave quiz"
         onCancel={() => setExitConfirmOpen(false)}
         onConfirm={onExit}
@@ -533,7 +726,7 @@ function QuizPlayer({ quiz, onExit }) {
       <ConfirmModal
         open={finishConfirmOpen}
         title="Finish your practice?"
-        message="You have answered every question. Are you ready to finish?"
+        message="You have answered all questions. Submit your answers to view your score and explanations."
         confirmText="Finish practice"
         onCancel={() => setFinishConfirmOpen(false)}
         onConfirm={finishQuiz}

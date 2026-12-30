@@ -465,3 +465,65 @@
   }
 
 }
+
+/* Quiz submission feedback */
+
+.quiz-submission-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  color: var(--color-error);
+}
+
+.quiz-submission-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.quiz-submission-error strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quiz-submission-error p {
+  margin: 8px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.quiz-submission-status {
+  padding: 16px;
+  background: var(--color-hero);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 14px;
+  text-align: center;
+}
+
+.quiz-player button:disabled {
+  cursor: not-allowed;
+}
+
+.quiz-answer-fieldset:disabled .quiz-answer-option {
+  cursor: default;
+}
+
+.quiz-player,
+.quiz-result {
+  scroll-margin-top: calc(var(--topbar-height) + 20px);
+}
+
+/* Result scroll positioning */
+
+.quiz-result-wrapper {
+  width: 100%;
+  min-width: 0;
+  scroll-margin-top: calc(var(--topbar-height) + 20px);
+}
