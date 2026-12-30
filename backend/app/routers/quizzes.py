@@ -10,6 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from pydantic import ValidationError
+
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 
@@ -17,9 +19,9 @@ from app.models.user import User
 from app.models.lesson import Lesson
 from app.models.quiz import Quiz
 from app.models.learning_profile import LearningProfile
+from app.models.concept_performance import ConceptPerformance
 
 from app.schemas.profile import ProfileRequest
-
 from app.schemas.learning import LearningRequest
 
 from app.schemas.quiz import (
@@ -30,11 +32,14 @@ from app.schemas.quiz import (
 
 from app.services.quiz_service import (
     generate_quiz_content,
+    resolve_quiz_difficulty,
+)
+
+from app.services.adaptive_learning_service import (
+    get_adaptive_difficulty,
 )
 
 from app.services.ai_service import AIServiceError
-
-from pydantic import ValidationError
 
 
 logger = logging.getLogger(__name__)
@@ -46,7 +51,86 @@ router = APIRouter(
 )
 
 
-# 1. Construct a safe public quiz response.
+# Generic concept labels that should not be reused.
+
+GENERIC_CONCEPT_LABELS = {
+    "error",
+    "errors",
+    "output",
+    "syntax",
+    "code",
+    "question",
+    "logic",
+    "basics",
+    "concept",
+    "general",
+    "image",
+    "head",
+    "navigation",
+    "output prediction",
+    "error identification",
+    "scenario based",
+    "scenario-based",
+    "scenario-based question",
+    "conceptual",
+}
+
+
+# Maximum number of existing concept labels
+# supplied to the AI.
+
+MAX_EXISTING_CONCEPTS = 20
+
+
+# 1. Retrieve reusable concept labels.
+
+def get_existing_concepts(
+    db: Session,
+    user_id: int,
+    subject: str,
+) -> list[str]:
+
+    records = db.scalars(
+
+        select(ConceptPerformance.concept)
+
+        .where(
+            ConceptPerformance.user_id == user_id,
+            ConceptPerformance.subject == subject,
+        )
+
+        .order_by(
+            ConceptPerformance.last_practiced_at.desc(),
+            ConceptPerformance.id.desc(),
+        )
+
+    ).all()
+
+    concepts = []
+
+    for record in records:
+
+        concept = " ".join(record.split())
+
+        normalized = concept.casefold()
+
+        # Ignore generic labels.
+
+        if normalized in GENERIC_CONCEPT_LABELS:
+            continue
+
+        if not concept:
+            continue
+
+        concepts.append(concept)
+
+        if len(concepts) >= MAX_EXISTING_CONCEPTS:
+            break
+
+    return concepts
+
+
+# 2. Construct a safe public quiz response.
 
 def build_quiz_response(quiz: Quiz) -> QuizResponse:
 
@@ -78,7 +162,7 @@ def build_quiz_response(quiz: Quiz) -> QuizResponse:
     )
 
 
-# 2. Generate and save a quiz.
+# 3. Generate and save a quiz.
 
 @router.post(
     "/generate",
@@ -95,6 +179,9 @@ def generate_quiz(
 
     lesson_id = None
     lesson_content = None
+
+    adaptive_difficulty = None
+    existing_concepts = []
 
     # Determine the quiz source.
 
@@ -121,6 +208,7 @@ def generate_quiz(
         lesson_content = dict(lesson.content)
 
         # Retrieval metadata is not educational content.
+
         lesson_content.pop(
             "retrieval_metadata",
             None,
@@ -132,6 +220,7 @@ def generate_quiz(
         topic = data.topic
 
         # Reuse the existing learning catalog validation.
+
         try:
 
             LearningRequest(
@@ -168,9 +257,9 @@ def generate_quiz(
         )
 
     profile_data = ProfileRequest.model_validate(
-    profile,
-    from_attributes=True,
-).model_dump(mode="json")
+        profile,
+        from_attributes=True,
+    ).model_dump(mode="json")
 
     # Respect the global personalization preference.
 
@@ -182,6 +271,50 @@ def generate_quiz(
         data = data.model_copy(
             update={"personalize": False}
         )
+
+    # Retrieve adaptive learning information only
+    # when personalization is enabled.
+
+    if data.personalize:
+
+        try:
+
+            existing_concepts = get_existing_concepts(
+                db=db,
+                user_id=user_id,
+                subject=subject,
+            )
+
+            # Never override a manually selected difficulty.
+
+            if data.difficulty == "automatic":
+
+                base_difficulty = resolve_quiz_difficulty(
+                    request=data,
+                    profile=profile_data,
+                )
+
+                adaptive_difficulty = get_adaptive_difficulty(
+                    db=db,
+                    user_id=user_id,
+                    subject=subject,
+                    topic=topic,
+                    current_difficulty=base_difficulty,
+                )
+
+        except SQLAlchemyError:
+
+            db.rollback()
+
+            logger.exception(
+                "Unable to retrieve adaptive learning data."
+            )
+
+            # Adaptive learning is optional.
+            # Continue using the existing profile settings.
+
+            adaptive_difficulty = None
+            existing_concepts = []
 
     # Release the database transaction before
     # making a potentially slow external AI request.
@@ -198,6 +331,8 @@ def generate_quiz(
             topic=topic,
             profile=profile_data,
             lesson_content=lesson_content,
+            adaptive_difficulty=adaptive_difficulty,
+            existing_concepts=existing_concepts,
         )
 
     except AIServiceError as error:
@@ -261,7 +396,7 @@ def generate_quiz(
     return response
 
 
-# 3. Retrieve an existing quiz.
+# 4. Retrieve an existing quiz.
 
 @router.get(
     "/{quiz_id}",

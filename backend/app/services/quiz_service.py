@@ -27,15 +27,29 @@ logger = logging.getLogger(__name__)
 def resolve_quiz_difficulty(
     request: QuizRequest,
     profile: dict | None = None,
+    adaptive_difficulty: Difficulty | None = None,
 ) -> Difficulty:
 
     # Explicit learner selection takes priority.
+
     if request.difficulty != "automatic":
         return request.difficulty
 
-    # Use the learner's profile when personalization
-    # is enabled.
-    if request.personalize and profile:
+    # Use adaptive difficulty or profile difficulty
+    # only when personalization is enabled.
+
+    if (
+        request.personalize
+        and profile
+        and profile.get("personalization_enabled", True)
+    ):
+
+        if adaptive_difficulty in (
+            "beginner",
+            "intermediate",
+            "advanced",
+        ):
+            return adaptive_difficulty
 
         skill_level = profile.get("skill_level")
 
@@ -47,6 +61,7 @@ def resolve_quiz_difficulty(
             return skill_level
 
     # Default difficulty.
+
     return "beginner"
 
 
@@ -136,6 +151,8 @@ def generate_quiz_content(
     topic: str,
     profile: dict | None = None,
     lesson_content: dict | None = None,
+    adaptive_difficulty: Difficulty | None = None,
+    existing_concepts: list[str] | None = None,
 ) -> dict:
 
     # Resolve difficulty.
@@ -143,6 +160,7 @@ def generate_quiz_content(
     difficulty = resolve_quiz_difficulty(
         request=request,
         profile=profile,
+        adaptive_difficulty=adaptive_difficulty,
     )
 
     # Build the personalized prompt.
@@ -154,6 +172,7 @@ def generate_quiz_content(
         difficulty=difficulty,
         profile=profile,
         lesson_content=lesson_content,
+        existing_concepts=existing_concepts,
     )
 
     # Reuse the existing Gemini/Groq service.

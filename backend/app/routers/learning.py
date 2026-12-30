@@ -41,6 +41,10 @@ from app.services.rag_service import (
     get_learning_context,
 )
 
+from app.services.adaptive_learning_service import (
+    get_learning_recommendations,
+)
+
 from app.services.ai_service import AIServiceError
 
 
@@ -51,6 +55,87 @@ router = APIRouter(
     prefix="/api/learning",
     tags=["Learning Studio"],
 )
+
+
+# Generic historical labels should not influence
+# adaptive lesson generation.
+
+GENERIC_CONCEPT_LABELS = {
+    "error",
+    "errors",
+    "output",
+    "syntax",
+    "code",
+    "question",
+    "logic",
+    "basics",
+    "concept",
+    "general",
+    "image",
+    "head",
+    "navigation",
+    "output prediction",
+    "error identification",
+    "scenario based",
+    "scenario-based",
+    "scenario-based question",
+    "conceptual",
+}
+
+
+MAX_PERFORMANCE_CONCEPTS = 5
+
+
+# Retrieve suitable learner performance context.
+
+def get_lesson_performance_context(
+    db: Session,
+    user_id: int,
+    subject: str,
+) -> list[dict]:
+
+    recommendations = get_learning_recommendations(
+        db=db,
+        user_id=user_id,
+        subject=subject,
+        limit=20,
+    )
+
+    performance_context = []
+
+    for item in recommendations:
+
+        concept = " ".join(
+            item["concept"].split()
+        )
+
+        if not concept:
+            continue
+
+        if concept.casefold() in GENERIC_CONCEPT_LABELS:
+            continue
+
+        performance_context.append({
+
+            "concept": concept,
+
+            "total_answered":
+                item["total_answered"],
+
+            "accuracy":
+                item["accuracy"],
+
+            "recommendation":
+                item["recommendation"],
+        })
+
+        if (
+            len(performance_context)
+            >= MAX_PERFORMANCE_CONCEPTS
+        ):
+            break
+
+    return performance_context
 
 
 @router.get("/catalog")
@@ -95,6 +180,39 @@ def generate_lesson(
         from_attributes=True,
     )
 
+    # Retrieve learner performance only when
+    # both personalization settings are enabled.
+
+    performance_context = []
+
+    if (
+        data.personalize
+        and profile_data.personalization_enabled
+    ):
+
+        try:
+
+            performance_context = (
+                get_lesson_performance_context(
+                    db=db,
+                    user_id=user_id,
+                    subject=data.subject,
+                )
+            )
+
+        except SQLAlchemyError:
+
+            db.rollback()
+
+            logger.exception(
+                "Unable to retrieve lesson performance context."
+            )
+
+            # Adaptive personalization is optional.
+            # Continue with profile-based personalization.
+
+            performance_context = []
+
     # Retrieve authorized study materials.
 
     try:
@@ -134,6 +252,7 @@ def generate_lesson(
             data,
             profile_data,
             rag_context=rag_context,
+            performance_context=performance_context,
         )
 
     except InsufficientStudyMaterialError as error:

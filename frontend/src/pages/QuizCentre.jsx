@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-
 import { useLocation } from 'react-router-dom';
 
 import {
@@ -27,6 +26,9 @@ import { getProfile } from '../services/profileService';
 import { generateQuiz } from '../services/quizService';
 
 import QuizPlayer from '../components/quiz/QuizPlayer';
+import AdaptiveDifficulty from '../components/quiz/AdaptiveDifficulty';
+
+import { useAdaptiveDifficulty } from '../hooks/useAdaptiveDifficulty';
 
 import {
   DEFAULT_QUIZ_REQUEST,
@@ -37,6 +39,7 @@ import {
 } from '../constants/quizOptions';
 
 import './QuizCentre.css';
+import './AdaptiveDifficulty.css';
 
 
 function QuizCentre() {
@@ -91,6 +94,9 @@ function QuizCentreContent({ incomingLesson }) {
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const [quiz, setQuiz] = useState(null);
+
+  const [performanceRefreshKey, setPerformanceRefreshKey] =
+    useState(0);
 
   const requestInProgress = useRef(false);
 
@@ -172,12 +178,78 @@ function QuizCentreContent({ incomingLesson }) {
     profile?.personalization_enabled
   );
 
-  const effectiveDifficulty =
-    form.difficulty !== 'automatic'
-      ? form.difficulty
-      : personalized
-        ? profile?.skill_level || 'beginner'
-        : 'beginner';
+  const profileLevel =
+    profile?.skill_level || 'beginner';
+
+  const selectedSubject =
+    sourceLesson?.subject || form.subject;
+
+  const selectedTopic =
+    sourceLesson?.topic || form.topic;
+
+  const hasTopic = Boolean(
+    selectedSubject &&
+    selectedTopic.trim().length >= 2
+  );
+
+
+  // Retrieve adaptive difficulty only when appropriate.
+
+  const {
+    recommendation,
+    loading: recommendationLoading,
+    error: recommendationError,
+  } = useAdaptiveDifficulty({
+    subject: selectedSubject,
+    topic: selectedTopic,
+    token,
+    enabled: Boolean(
+      personalized &&
+      form.difficulty === 'automatic' &&
+      !initialLoading &&
+      !initialError &&
+      !generating &&
+      !quiz
+    ),
+    onUnauthorized: logout,
+    refreshKey: performanceRefreshKey,
+  });
+
+
+  // Determine the difficulty label displayed in the summary.
+
+  let difficultyLabel;
+
+  if (form.difficulty !== 'automatic') {
+
+    difficultyLabel =
+      DIFFICULTY_LABELS[form.difficulty];
+
+  } else if (!personalized) {
+
+    difficultyLabel =
+      DIFFICULTY_LABELS.beginner;
+
+  } else if (recommendationLoading) {
+
+    difficultyLabel = 'Checking difficulty...';
+
+  } else if (
+    recommendation &&
+    recommendation.personalization_enabled
+  ) {
+
+    difficultyLabel =
+      DIFFICULTY_LABELS[
+        recommendation.recommended_difficulty
+      ] || 'Automatic difficulty';
+
+  } else {
+
+    difficultyLabel = 'Automatic difficulty';
+
+  }
+
 
   const questionStyleLabel =
     QUESTION_STYLE_OPTIONS.find(
@@ -199,6 +271,8 @@ function QuizCentreContent({ incomingLesson }) {
 
     setGenerationError('');
 
+    setPerformanceRefreshKey(previous => previous + 1);
+
   }
 
 
@@ -215,6 +289,17 @@ function QuizCentreContent({ incomingLesson }) {
     }));
 
     setGenerationError('');
+
+  }
+
+
+  // Return to configuration and refresh performance.
+
+  function handleQuizExit() {
+
+    setQuiz(null);
+
+    setPerformanceRefreshKey(previous => previous + 1);
 
   }
 
@@ -241,6 +326,10 @@ function QuizCentreContent({ incomingLesson }) {
     }
 
     const quizSettings = {
+
+      // Preserve automatic mode.
+      // The backend determines the final difficulty.
+
       difficulty: form.difficulty,
       question_count: form.question_count,
       question_style: form.question_style,
@@ -309,7 +398,6 @@ function QuizCentreContent({ incomingLesson }) {
   if (initialLoading) {
 
     return (
-
       <div className="quiz-centre-loading">
 
         <AILoader
@@ -318,7 +406,6 @@ function QuizCentreContent({ incomingLesson }) {
         />
 
       </div>
-
     );
 
   }
@@ -329,7 +416,6 @@ function QuizCentreContent({ incomingLesson }) {
   if (initialError) {
 
     return (
-
       <div className="quiz-centre-error">
 
         <AlertCircle size={36} />
@@ -347,7 +433,6 @@ function QuizCentreContent({ incomingLesson }) {
         </Button>
 
       </div>
-
     );
 
   }
@@ -358,7 +443,6 @@ function QuizCentreContent({ incomingLesson }) {
   if (generating) {
 
     return (
-
       <div className="quiz-centre-loading">
 
         <AILoader
@@ -375,7 +459,6 @@ function QuizCentreContent({ incomingLesson }) {
         />
 
       </div>
-
     );
 
   }
@@ -386,17 +469,15 @@ function QuizCentreContent({ incomingLesson }) {
   if (quiz) {
 
     return (
-
       <div className="quiz-centre">
 
         <QuizPlayer
           key={quiz.id}
           quiz={quiz}
-          onExit={() => setQuiz(null)}
+          onExit={handleQuizExit}
         />
 
       </div>
-
     );
 
   }
@@ -618,7 +699,7 @@ function QuizCentreContent({ incomingLesson }) {
 
             <p>
               {personalized
-                ? 'Your saved learning preferences will help shape this quiz.'
+                ? 'Your saved learning preferences and practice history will help shape this quiz.'
                 : 'Your selected quiz settings will be used without personalization.'}
             </p>
 
@@ -631,7 +712,7 @@ function QuizCentreContent({ incomingLesson }) {
 
               <span>
                 <GraduationCap size={16} />
-                {DIFFICULTY_LABELS[effectiveDifficulty]}
+                {difficultyLabel}
               </span>
 
               <span>
@@ -640,6 +721,29 @@ function QuizCentreContent({ incomingLesson }) {
               </span>
 
             </div>
+
+
+            {/* Adaptive difficulty recommendation */}
+
+            <AdaptiveDifficulty
+              personalized={personalized}
+              selectedDifficulty={form.difficulty}
+              profileLevel={profileLevel}
+              recommendation={
+                recommendation?.personalization_enabled
+                  ? recommendation
+                  : null
+              }
+              loading={recommendationLoading}
+              error={
+                recommendationError ||
+                Boolean(
+                  recommendation &&
+                  !recommendation.personalization_enabled
+                )
+              }
+              hasTopic={hasTopic}
+            />
 
           </div>
 
@@ -718,9 +822,12 @@ function QuizCentreContent({ incomingLesson }) {
 
                   <small className="quiz-field-hint">
 
-                    {QUIZ_DIFFICULTY_OPTIONS.find(
-                      option => option.value === form.difficulty
-                    )?.description}
+                    {form.difficulty === 'automatic'
+                      ? 'Uses your learning profile and recent quiz performance when personalization is enabled.'
+                      : QUIZ_DIFFICULTY_OPTIONS.find(
+                          option =>
+                            option.value === form.difficulty
+                        )?.description}
 
                   </small>
 
@@ -842,7 +949,7 @@ function QuizCentreContent({ incomingLesson }) {
 
                     {!profile?.personalization_enabled
                       ? 'Personalization is disabled in your learning profile.'
-                      : 'Tailor this quiz to your saved learning preferences.'}
+                      : 'Tailor this quiz to your saved learning preferences and practice history.'}
 
                   </small>
 

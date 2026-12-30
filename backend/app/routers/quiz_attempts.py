@@ -28,6 +28,10 @@ from app.services.quiz_attempt_service import (
     QuizEvaluationError,
 )
 
+from app.services.concept_performance_service import (
+    update_concept_performance,
+)
+
 
 router = APIRouter(
     prefix="/api/quizzes",
@@ -184,10 +188,30 @@ def submit_quiz_attempt(
         db.flush()
         db.refresh(attempt)
 
+        # Update the learner's concept performance
+        # Session 16 - Adaptive learning
+
+        update_concept_performance(
+            db=db,
+            user_id=user_id,
+            subject=quiz.subject,
+            questions=quiz.questions,
+            submitted_answers={
+                answer.question_id:
+                    answer.selected_option_index
+                for answer in data.answers
+            },
+        )
+
+        # Build the evaluated quiz result
+
         result = build_attempt_response(
             quiz,
             attempt,
         )
+
+        # Save both the attempt and concept performance
+        # within the same database transaction
 
         db.commit()
 

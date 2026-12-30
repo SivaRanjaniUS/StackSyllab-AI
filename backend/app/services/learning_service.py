@@ -69,6 +69,7 @@ def generate_learning_content(
     request: LearningRequest,
     profile: ProfileRequest,
     rag_context: dict | None = None,
+    performance_context: list[dict] | None = None,
 ):
 
     rag_context = rag_context or {
@@ -101,12 +102,22 @@ def generate_learning_content(
             "or choose another knowledge source."
         )
 
+    # Respect both personalization settings.
+
+    if not (
+        request.personalize
+        and profile.personalization_enabled
+    ):
+
+        performance_context = []
+
     # Step 1: Build the augmented personalized prompt.
 
     prompt_data = build_learning_prompt(
         request,
         profile,
         retrieved_chunks=retrieved_chunks,
+        performance_context=performance_context,
     )
 
     # Step 2: Generate AI content.

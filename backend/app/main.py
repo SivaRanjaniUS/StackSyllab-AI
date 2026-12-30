@@ -7,6 +7,7 @@ from app.routers import learning
 from app.routers import documents
 from app.routers import quizzes
 from app.routers import quiz_attempts
+from app.routers import performance
 
 app = FastAPI(
     title="StackSyllab AI API",
@@ -30,6 +31,7 @@ app.include_router(learning.router)
 app.include_router(documents.router)
 app.include_router(quizzes.router)
 app.include_router(quiz_attempts.router)
+app.include_router(performance.router)
 
 
 @app.get("/")
