@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 
 import { AuthContext } from './AuthContext';
 
@@ -16,9 +16,10 @@ function AuthProvider({ children }) {
   );
 
   const [user, setUser] = useState(null);
+
   const [loading, setLoading] = useState(
-  () => Boolean(sessionStorage.getItem(TOKEN_KEY))
-);
+    () => Boolean(sessionStorage.getItem(TOKEN_KEY))
+  );
 
   useEffect(() => {
     let active = true;
@@ -26,8 +27,8 @@ function AuthProvider({ children }) {
     const savedToken = sessionStorage.getItem(TOKEN_KEY);
 
     if (!savedToken) {
-  return;
-}
+      return;
+    }
 
     getCurrentUser(savedToken)
       .then(data => {
@@ -71,12 +72,28 @@ function AuthProvider({ children }) {
     return registerUser(data);
   }
 
-  function logout() {
+  const updateUser = useCallback((updatedUser) => {
+    setUser(previousUser => {
+      if (
+        !previousUser ||
+        previousUser.id !== updatedUser.id
+      ) {
+        return previousUser;
+      }
+
+      return {
+        ...previousUser,
+        ...updatedUser,
+      };
+    });
+  }, []);
+
+  const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
 
     setToken(null);
     setUser(null);
-  }
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -87,6 +104,7 @@ function AuthProvider({ children }) {
         isAuthenticated: Boolean(user && token),
         login,
         register,
+        updateUser,
         logout,
       }}
     >

@@ -25,8 +25,23 @@ function ThemeProvider({ children }) {
     );
   }
 
+  function changeTheme(selectedTheme) {
+    if (
+      selectedTheme === 'dark' ||
+      selectedTheme === 'light'
+    ) {
+      setTheme(selectedTheme);
+    }
+  }
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        toggleTheme,
+        changeTheme,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

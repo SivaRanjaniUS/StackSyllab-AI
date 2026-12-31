@@ -9,15 +9,11 @@ import KnowledgeLibrary from './pages/KnowledgeLibrary';
 import QuizCentre from './pages/QuizCentre';
 import MyLearning from './pages/MyLearning';
 
-import {
-  Settings,
-} from 'lucide-react';
-
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Onboarding from './pages/Onboarding';
-import FeaturePlaceholder from './pages/FeaturePlaceholder';
+import Settings from './pages/Settings';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
 import PublicRoute from './components/common/PublicRoute';
@@ -104,15 +100,9 @@ function App() {
 />
 
         <Route
-          path="/settings"
-          element={
-            <FeaturePlaceholder
-              title="Settings"
-              description="Manage your account and learning preferences."
-              icon={Settings}
-            />
-          }
-        />
+  path="/settings"
+  element={<Settings />}
+/>
 
       </Route>
 
