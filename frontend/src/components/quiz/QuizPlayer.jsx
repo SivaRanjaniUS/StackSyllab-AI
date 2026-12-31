@@ -44,7 +44,11 @@ function formatTime(seconds) {
 }
 
 
-function QuizPlayer({ quiz, onExit }) {
+function QuizPlayer({
+  quiz,
+  onExit,
+  exitLabel = 'Back to Quiz Centre',
+}) {
 
   const [attemptNumber, setAttemptNumber] = useState(0);
 
@@ -54,6 +58,7 @@ function QuizPlayer({ quiz, onExit }) {
       key={`${quiz.id}-${attemptNumber}`}
       quiz={quiz}
       onExit={onExit}
+      exitLabel={exitLabel}
       onRetry={() =>
         setAttemptNumber(previous => previous + 1)
       }
@@ -64,7 +69,12 @@ function QuizPlayer({ quiz, onExit }) {
 }
 
 
-function QuizAttemptPlayer({ quiz, onExit, onRetry }) {
+function QuizAttemptPlayer({
+  quiz,
+  onExit,
+  onRetry,
+  exitLabel,
+}) {
 
   const { token, logout } = useAuth();
 
@@ -317,10 +327,11 @@ function QuizAttemptPlayer({ quiz, onExit, onRetry }) {
       >
 
         <QuizResult
-          result={result}
-          onRetry={onRetry}
-          onExit={onExit}
-        />
+  result={result}
+  onRetry={onRetry}
+  onExit={onExit}
+  exitLabel={exitLabel}
+/>
 
       </div>
 

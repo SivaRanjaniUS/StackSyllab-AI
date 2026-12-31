@@ -7,9 +7,9 @@ import {
 import LearningStudio from './pages/LearningStudio';
 import KnowledgeLibrary from './pages/KnowledgeLibrary';
 import QuizCentre from './pages/QuizCentre';
+import MyLearning from './pages/MyLearning';
 
 import {
-  BookOpen,
   Settings,
 } from 'lucide-react';
 
@@ -99,15 +99,9 @@ function App() {
         />
 
         <Route
-          path="/my-learning"
-          element={
-            <FeaturePlaceholder
-              title="My Learning"
-              description="Revisit your lessons and assessment history."
-              icon={BookOpen}
-            />
-          }
-        />
+  path="/my-learning"
+  element={<MyLearning />}
+/>
 
         <Route
           path="/settings"

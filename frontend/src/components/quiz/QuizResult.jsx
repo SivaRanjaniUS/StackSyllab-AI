@@ -199,7 +199,12 @@ function AnswerReview({ question, index }) {
 }
 
 
-function QuizResult({ result, onRetry, onExit }) {
+function QuizResult({
+  result,
+  onRetry,
+  onExit,
+  exitLabel = 'Back to Quiz Centre',
+}) {
   const [filter, setFilter] = useState('all');
 
   const feedback = getFeedback(result.score_percentage);
@@ -362,7 +367,7 @@ function QuizResult({ result, onRetry, onExit }) {
           onClick={onExit}
         >
           <ArrowLeft size={18} />
-          Back to Quiz Centre
+          {exitLabel}
         </Button>
 
         <Button onClick={onRetry}>
