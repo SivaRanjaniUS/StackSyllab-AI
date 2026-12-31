@@ -19,3 +19,15 @@ export function generateLesson(data, token) {
   });
 
 }
+
+
+export function getSavedLesson(lessonId, token) {
+
+  return apiRequest(
+    `/api/learning/lessons/${lessonId}`,
+    {
+      token,
+    }
+  );
+
+}

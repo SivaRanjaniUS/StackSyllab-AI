@@ -1,6 +1,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { useLocation } from 'react-router-dom';
+
+import {
+  readLearningNavigation,
+  getRecommendedLevel,
+} from '../utils/learningNavigation';
+
 import {
   Sparkles,
   SlidersHorizontal,
@@ -26,6 +33,7 @@ import LessonReader from '../components/learning/LessonReader';
 import {
   getLearningCatalog,
   generateLesson,
+  getSavedLesson,
 } from '../services/learningService';
 
 import { getProfile } from '../services/profileService';
@@ -41,21 +49,52 @@ import './LearningStudio.css';
 
 function LearningStudio() {
 
+  const location = useLocation();
+
+  const navigation = readLearningNavigation(
+    location.search
+  );
+
+  return (
+    <LearningStudioContent
+      key={location.key}
+      incomingLessonId={navigation.lessonId}
+      incomingSubject={navigation.subject}
+      incomingTopic={navigation.topic}
+      incomingRecommendation={navigation.recommendation}
+    />
+  );
+
+}
+
+
+function LearningStudioContent({
+  incomingLessonId,
+  incomingSubject,
+  incomingTopic,
+  incomingRecommendation,
+}) {
+
   const { token, logout } = useAuth();
   const { showToast } = useToast();
 
   const [catalog, setCatalog] = useState(null);
   const [profile, setProfile] = useState(null);
 
-  const [form, setForm] = useState({
-    ...DEFAULT_LEARNING_REQUEST,
-  });
-
+  const [form, setForm] = useState(() => ({
+  ...DEFAULT_LEARNING_REQUEST,
+  subject: incomingSubject,
+  topic: incomingTopic,
+}));
   const [initialLoading, setInitialLoading] = useState(true);
   const [initialError, setInitialError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
 
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [recommendationActive, setRecommendationActive] =
+  useState(Boolean(
+    incomingRecommendation && !incomingLessonId
+  ));
 
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState('');
@@ -71,104 +110,266 @@ function LearningStudio() {
 
   const readingMode = Boolean(lesson && !editing);
 
+  // Load catalogue, learner profile and requested lesson.
 
-  // Load catalogue and learner profile
+useEffect(() => {
 
-  useEffect(() => {
+  let active = true;
 
-    let active = true;
+  async function loadStudio() {
 
-    async function loadStudio() {
+    setInitialLoading(true);
+    setInitialError('');
 
-      setInitialLoading(true);
-      setInitialError('');
+    try {
 
-      try {
+      const [
+        catalogData,
+        profileData,
+        savedLesson,
+      ] = await Promise.all([
 
-        const [catalogData, profileData] =
-          await Promise.all([
-            getLearningCatalog(token),
-            getProfile(token),
-          ]);
+        getLearningCatalog(token),
 
-        if (!active) return;
+        getProfile(token),
 
-        setCatalog(catalogData);
-        setProfile(profileData);
+        incomingLessonId
+          ? getSavedLesson(incomingLessonId, token)
+          : Promise.resolve(null),
 
-      } catch (error) {
+      ]);
 
-        if (!active) return;
+      if (!active) return;
 
-        if (error.status === 401 || error.status === 403) {
-          logout();
-          return;
-        }
+      setCatalog(catalogData);
+      setProfile(profileData);
 
-        setInitialError(error.message);
+      if (savedLesson) {
 
-      } finally {
+        const restoredSettings = {
 
-        if (active) {
-          setInitialLoading(false);
-        }
+          ...DEFAULT_LEARNING_REQUEST,
+
+          subject: savedLesson.subject,
+
+          topic: savedLesson.topic,
+
+          content_type: savedLesson.content_type,
+
+          skill_level: savedLesson.skill_level,
+
+          personalize: savedLesson.personalized,
+
+          knowledge_source:
+            savedLesson.retrieval_metadata
+              ?.knowledge_source || 'ai_only',
+
+          custom_instructions:
+            savedLesson.custom_instructions || '',
+
+        };
+
+        setLesson(savedLesson);
+
+        setForm(restoredSettings);
+
+        setLastRequest(restoredSettings);
+
+        setEditing(false);
+
+      } else {
+
+        const availableSubjects = Object.values(
+          catalogData.subject_categories || {}
+        ).flat();
+
+        setForm(previous => ({
+          ...previous,
+          subject: availableSubjects.includes(
+            incomingSubject
+          )
+            ? incomingSubject
+            : '',
+          topic: incomingTopic,
+        }));
+
+      }
+
+    } catch (error) {
+
+      if (!active) return;
+
+      if (error.status === 401 || error.status === 403) {
+
+        logout();
+        return;
+
+      }
+
+      setInitialError(
+
+        error.status === 404 && incomingLessonId
+
+          ? 'This saved lesson is unavailable or may have been deleted.'
+
+          : error.message ||
+            'Unable to load your Learning Studio.'
+
+      );
+
+    } finally {
+
+      if (active) {
+
+        setInitialLoading(false);
 
       }
 
     }
 
-    loadStudio();
+  }
 
-    return () => {
-      active = false;
-    };
+  loadStudio();
 
-  }, [token, logout, retryCount]);
+  return () => {
+
+    active = false;
+
+  };
+
+}, [
+  token,
+  logout,
+  retryCount,
+  incomingLessonId,
+  incomingSubject,
+  incomingTopic,
+]);
 
 
   // Update individual form fields
 
   function updateField(field, value) {
 
-    setForm(previous => ({
-      ...previous,
-      [field]: value,
-    }));
+  if (
+    (field === 'subject' || field === 'topic') &&
+    value !== form[field]
+  ) {
 
-    setGenerationError('');
+    setRecommendationActive(false);
 
   }
 
+  setForm(previous => ({
+    ...previous,
+    [field]: value,
+  }));
 
-  // Determine effective personalization
+  setGenerationError('');
 
-  const personalized = Boolean(
-    form.personalize &&
-    profile?.personalization_enabled
-  );
+}
 
-  const effectiveSkillLevel =
-    form.skill_level ||
-    (personalized
-      ? profile?.skill_level
-      : 'beginner') ||
-    'beginner';
+// Determine effective personalization
 
-  const effectiveDuration =
-    personalized
-      ? profile?.session_duration || 30
-      : 30;
+const personalized = Boolean(
+  form.personalize &&
+  profile?.personalization_enabled
+);
 
+
+// Determine whether the incoming recommendation applies.
+
+const hasActiveRecommendation = Boolean(
+
+  recommendationActive &&
+
+  personalized &&
+
+  form.subject &&
+
+  form.subject === incomingSubject &&
+
+  form.topic.trim() === incomingTopic.trim() &&
+
+  form.topic.trim().length >= 2
+
+);
+
+
+// Calculate the recommended skill level.
+
+const recommendedSkillLevel =
+  hasActiveRecommendation
+    ? getRecommendedLevel(
+        profile?.skill_level,
+        incomingRecommendation
+      )
+    : null;
+
+
+// Manual difficulty takes priority.
+
+const effectiveSkillLevel =
+
+  form.skill_level ||
+
+  recommendedSkillLevel ||
+
+  (personalized
+    ? profile?.skill_level
+    : 'beginner') ||
+
+  'beginner';
+
+
+const effectiveDuration =
+  personalized
+    ? profile?.session_duration || 30
+    : 30;
+
+
+const recommendationApplied = Boolean(
+
+  recommendedSkillLevel &&
+
+  !form.skill_level
+
+);
+
+
+const recommendationMessages = {
+
+  revisit:
+    'Based on your concept practice, we suggest revisiting the fundamentals at a comfortable level.',
+
+  reinforce:
+    'Based on your concept practice, we suggest strengthening your understanding at your current level.',
+
+  challenge:
+    'Based on your concept practice, we suggest exploring this topic at a more challenging level, where possible.',
+
+};
 
   // Submit the generation form
 
   async function handleGenerate(event) {
 
-    event.preventDefault();
+  event.preventDefault();
 
-    await requestLesson(form);
+  const settings = {
 
-  }
+    ...form,
+
+    skill_level:
+      form.skill_level ||
+      recommendedSkillLevel ||
+      null,
+
+  };
+
+  await requestLesson(settings);
+
+}
 
 
   // Generate and automatically save a lesson
@@ -219,7 +420,8 @@ function LearningStudio() {
       setLesson(data);
       setLastRequest(requestData);
       setForm(requestData);
-      setEditing(false);
+setRecommendationActive(false);
+setEditing(false);
 
       showToast(
         'Your lesson is ready and saved to My Learning!',
@@ -288,17 +490,19 @@ function LearningStudio() {
 
   function handleNewLesson() {
 
-    if (generating) return;
+  if (generating) return;
 
-    setForm({
-      ...DEFAULT_LEARNING_REQUEST,
-    });
+  setRecommendationActive(false);
 
-    setGenerationError('');
-    setCustomizeOpen(false);
-    setEditing(true);
+  setForm({
+    ...DEFAULT_LEARNING_REQUEST,
+  });
 
-  }
+  setGenerationError('');
+  setCustomizeOpen(false);
+  setEditing(true);
+
+}
 
 
   // Generate another version using previous settings
@@ -660,17 +864,25 @@ function LearningStudio() {
 
                 <p>
 
-                  {personalized
-                    ? 'Your saved learning preferences will be applied automatically.'
-                    : 'Standard preferences will be used for this lesson.'}
+  {recommendationApplied
 
-                </p>
+    ? `${recommendationMessages[incomingRecommendation]} You can change the suggested difficulty below.`
+
+    : personalized
+
+      ? 'Your saved learning preferences will be applied automatically.'
+
+      : 'Standard preferences will be used for this lesson.'}
+
+</p>
 
                 <div className="studio-profile-tags">
 
                   <span>
                     <GraduationCap size={15} />
                     {effectiveSkillLevel}
+
+{recommendationApplied && ' · Recommended'}
                   </span>
 
                   <span>
@@ -743,11 +955,17 @@ function LearningStudio() {
 
                         <option value="">
 
-                          Automatic ({personalized
-                            ? 'saved profile'
-                            : 'standard default'})
+  {hasActiveRecommendation
 
-                        </option>
+    ? `Automatic (recommended: ${recommendedSkillLevel})`
+
+    : personalized
+
+      ? 'Automatic (saved profile)'
+
+      : 'Automatic (standard default)'}
+
+</option>
 
                         {(catalog?.skill_levels || [])
                           .map(level => (
