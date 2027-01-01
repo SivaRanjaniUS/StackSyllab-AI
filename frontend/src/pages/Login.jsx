@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+
 import {
   Link,
   useNavigate,
@@ -18,6 +19,7 @@ import './EmailVerification.css';
 
 
 function Login() {
+
   const { login } = useAuth();
   const { showToast } = useToast();
 
@@ -30,10 +32,13 @@ function Login() {
 
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
   const [verificationRequired, setVerificationRequired] =
     useState(false);
 
+
   async function handleSubmit(event) {
+
     event.preventDefault();
 
     if (submitting) return;
@@ -42,6 +47,7 @@ function Login() {
     setVerificationRequired(false);
 
     try {
+
       await login({
         email: email.trim(),
         password,
@@ -52,13 +58,16 @@ function Login() {
       navigate('/dashboard', { replace: true });
 
     } catch (error) {
+
       if (
         error.status === 403 &&
         error.message ===
           'Please verify your email before signing in.'
       ) {
+
         setVerificationRequired(true);
         setPassword('');
+
       }
 
       showToast(
@@ -67,28 +76,39 @@ function Login() {
       );
 
     } finally {
+
       setSubmitting(false);
+
     }
+
   }
 
+
   return (
+
     <AuthLayout>
 
       <h1>Welcome back</h1>
 
       <p className="auth-description">
+
         Continue your learning journey.
+
       </p>
 
+
       {verificationRequired && (
+
         <div
           className="verification-notice verification-notice--warning"
           role="alert"
         >
+
           Please verify your email address before
           accessing your learning workspace.
 
           <div className="verification-actions">
+
             <Button
               variant="secondary"
               onClick={() =>
@@ -97,11 +117,17 @@ function Login() {
                 })
               }
             >
+
               Request verification email
+
             </Button>
+
           </div>
+
         </div>
+
       )}
+
 
       <form
         className="auth-form"
@@ -115,11 +141,14 @@ function Login() {
           autoComplete="email"
           value={email}
           onChange={event => {
+
             setEmail(event.target.value);
             setVerificationRequired(false);
+
           }}
           required
         />
+
 
         <PasswordInput
           label="Password"
@@ -132,32 +161,50 @@ function Login() {
           required
         />
 
+
+        <div className="forgot-password-link">
+
+          <Link
+            to="/forgot-password"
+            state={{ email: email.trim() }}
+          >
+
+            Forgot password?
+
+          </Link>
+
+        </div>
+
+
         <Button
           type="submit"
           className="auth-submit"
           loading={submitting}
         >
+
           Sign in
+
         </Button>
 
       </form>
 
-      <div className="verification-footer">
-        <Link
-          to="/resend-verification"
-          state={{ email: email.trim() }}
-        >
-          Need to verify your email?
-        </Link>
-      </div>
-
       <p className="auth-switch">
+
         New here?{' '}
-        <Link to="/register">Create account</Link>
+
+        <Link to="/register">
+
+          Create account
+
+        </Link>
+
       </p>
 
     </AuthLayout>
+
   );
+
 }
+
 
 export default Login;

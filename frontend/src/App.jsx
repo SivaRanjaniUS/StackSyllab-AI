@@ -16,6 +16,9 @@ import CheckEmail from './pages/CheckEmail';
 import VerifyEmail from './pages/VerifyEmail';
 import ResendVerification from './pages/ResendVerification';
 
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+
 import Dashboard from './pages/Dashboard';
 import Onboarding from './pages/Onboarding';
 import Settings from './pages/Settings';
@@ -40,6 +43,7 @@ function App() {
         element={<Navigate to="/dashboard" replace />}
       />
 
+
       <Route
         path="/login"
         element={
@@ -48,6 +52,7 @@ function App() {
           </PublicRoute>
         }
       />
+
 
       <Route
         path="/register"
@@ -58,20 +63,36 @@ function App() {
         }
       />
 
+
       <Route
         path="/check-email"
         element={<CheckEmail />}
       />
+
 
       <Route
         path="/verify-email"
         element={<VerifyEmail />}
       />
 
+
       <Route
         path="/resend-verification"
         element={<ResendVerification />}
       />
+
+
+      <Route
+        path="/forgot-password"
+        element={<ForgotPassword />}
+      />
+
+
+      <Route
+        path="/reset-password"
+        element={<ResetPassword />}
+      />
+
 
       <Route
         path="/onboarding"
@@ -83,6 +104,7 @@ function App() {
           </ProtectedRoute>
         }
       />
+
 
       <Route
         element={
@@ -99,25 +121,30 @@ function App() {
           element={<Dashboard />}
         />
 
+
         <Route
           path="/learning-studio"
           element={<LearningStudio />}
         />
+
 
         <Route
           path="/quiz-centre"
           element={<QuizCentre />}
         />
 
+
         <Route
           path="/knowledge-library"
           element={<KnowledgeLibrary />}
         />
 
+
         <Route
           path="/my-learning"
           element={<MyLearning />}
         />
+
 
         <Route
           path="/settings"
@@ -125,6 +152,7 @@ function App() {
         />
 
       </Route>
+
 
       <Route
         path="*"
@@ -136,5 +164,6 @@ function App() {
   );
 
 }
+
 
 export default App;

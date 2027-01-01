@@ -135,3 +135,31 @@
     margin-top: 20px;
   }
 }
+
+
+/* Forgot password link on login */
+
+.forgot-password-link {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.forgot-password-link a {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.forgot-password-link a:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.forgot-password-link a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 3px;
+}

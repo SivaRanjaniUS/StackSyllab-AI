@@ -1,6 +1,7 @@
 
 from sqlalchemy import (
-    String, Boolean, DateTime, func, false
+    String, Boolean, DateTime, Integer,
+    func, false, text
 )
 from sqlalchemy.orm import (
     Mapped, mapped_column, relationship
@@ -43,6 +44,13 @@ class User(Base):
         nullable=False
     )
 
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default=text("1"),
+        nullable=False
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now()
@@ -57,6 +65,13 @@ class User(Base):
 
     email_verification_tokens = relationship(
         "EmailVerificationToken",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True
+    )
+
+    password_reset_tokens = relationship(
+        "PasswordResetToken",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True

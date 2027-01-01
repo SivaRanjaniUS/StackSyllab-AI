@@ -39,6 +39,14 @@ def get_current_user(
 
         user_id = int(payload["sub"])
 
+        token_version = payload["token_version"]
+
+        if (
+            type(token_version) is not int
+            or token_version < 1
+        ):
+            raise unauthorized
+
     except (
         jwt.InvalidTokenError,
         ValueError,
@@ -50,6 +58,9 @@ def get_current_user(
     user = db.get(User, user_id)
 
     if user is None:
+        raise unauthorized
+
+    if user.token_version != token_version:
         raise unauthorized
 
     if not user.is_active:

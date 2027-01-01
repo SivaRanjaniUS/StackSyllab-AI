@@ -1,4 +1,6 @@
+
 import { apiRequest } from './api';
+
 
 export function registerUser(data) {
   return apiRequest('/api/auth/register', {
@@ -7,6 +9,7 @@ export function registerUser(data) {
   });
 }
 
+
 export function loginUser(data) {
   return apiRequest('/api/auth/login', {
     method: 'POST',
@@ -14,11 +17,13 @@ export function loginUser(data) {
   });
 }
 
+
 export function getCurrentUser(token) {
   return apiRequest('/api/auth/me', {
     token,
   });
 }
+
 
 export function verifyEmail(data) {
   return apiRequest('/api/auth/verify-email', {
@@ -27,8 +32,25 @@ export function verifyEmail(data) {
   });
 }
 
+
 export function resendVerification(data) {
   return apiRequest('/api/auth/resend-verification', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+
+export function forgotPassword(data) {
+  return apiRequest('/api/auth/forgot-password', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+
+export function resetPassword(data) {
+  return apiRequest('/api/auth/reset-password', {
     method: 'POST',
     body: data,
   });

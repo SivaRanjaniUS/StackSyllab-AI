@@ -1,3 +1,4 @@
+
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -27,11 +28,16 @@ def verify_password(
     )
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(
+    user_id: int,
+    token_version: int
+) -> str:
+
     now = datetime.now(timezone.utc)
 
     payload = {
         "sub": str(user_id),
+        "token_version": token_version,
         "iat": now,
         "exp": now + timedelta(
             minutes=ACCESS_TOKEN_EXPIRE_MINUTES
@@ -46,11 +52,17 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str) -> dict:
+
     return jwt.decode(
         token,
         JWT_SECRET_KEY,
         algorithms=[JWT_ALGORITHM],
         options={
-            "require": ["sub", "iat", "exp"]
+            "require": [
+                "sub",
+                "iat",
+                "exp",
+                "token_version"
+            ]
         }
     )
