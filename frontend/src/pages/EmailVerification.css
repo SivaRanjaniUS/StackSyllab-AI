@@ -1,0 +1,137 @@
+
+.verification-icon {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 24px;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+}
+
+.verification-icon--success {
+  color: var(--color-success);
+}
+
+.verification-icon--error {
+  color: var(--color-error);
+}
+
+.verification-heading {
+  text-align: center;
+}
+
+.verification-description {
+  text-align: center;
+  line-height: 1.7;
+}
+
+.verification-email {
+  display: block;
+  margin: 12px 0 20px;
+  padding: 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 10px);
+  overflow-wrap: anywhere;
+}
+
+.verification-notice {
+  padding: 14px 16px;
+  margin: 16px 0;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 10px);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.verification-notice--warning {
+  border-color: var(--color-warning);
+}
+
+.verification-notice--error {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.verification-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.verification-actions .auth-submit {
+  width: 100%;
+}
+
+.verification-text-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.verification-text-link:hover {
+  color: var(--color-primary);
+}
+
+.verification-text-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.verification-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.verification-footer p {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.verification-footer a {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.verification-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .verification-icon {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 18px;
+  }
+
+  .verification-notice {
+    padding: 12px;
+  }
+
+  .verification-actions {
+    margin-top: 20px;
+  }
+}

@@ -1,5 +1,10 @@
+
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  useNavigate,
+  useLocation,
+} from 'react-router-dom';
 
 import AuthLayout from '../components/common/AuthLayout';
 import Input from '../components/ui/Input';
@@ -9,15 +14,24 @@ import Button from '../components/ui/Button';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 
+import './EmailVerification.css';
+
+
 function Login() {
   const { login } = useAuth();
   const { showToast } = useToast();
 
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(
+    location.state?.email || ''
+  );
+
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [verificationRequired, setVerificationRequired] =
+    useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -25,6 +39,7 @@ function Login() {
     if (submitting) return;
 
     setSubmitting(true);
+    setVerificationRequired(false);
 
     try {
       await login({
@@ -37,6 +52,15 @@ function Login() {
       navigate('/dashboard', { replace: true });
 
     } catch (error) {
+      if (
+        error.status === 403 &&
+        error.message ===
+          'Please verify your email before signing in.'
+      ) {
+        setVerificationRequired(true);
+        setPassword('');
+      }
+
       showToast(
         error.message || 'Unable to sign in',
         'error'
@@ -56,6 +80,29 @@ function Login() {
         Continue your learning journey.
       </p>
 
+      {verificationRequired && (
+        <div
+          className="verification-notice verification-notice--warning"
+          role="alert"
+        >
+          Please verify your email address before
+          accessing your learning workspace.
+
+          <div className="verification-actions">
+            <Button
+              variant="secondary"
+              onClick={() =>
+                navigate('/resend-verification', {
+                  state: { email: email.trim() },
+                })
+              }
+            >
+              Request verification email
+            </Button>
+          </div>
+        </div>
+      )}
+
       <form
         className="auth-form"
         onSubmit={handleSubmit}
@@ -67,7 +114,10 @@ function Login() {
           placeholder="Enter your email"
           autoComplete="email"
           value={email}
-          onChange={event => setEmail(event.target.value)}
+          onChange={event => {
+            setEmail(event.target.value);
+            setVerificationRequired(false);
+          }}
           required
         />
 
@@ -76,7 +126,9 @@ function Login() {
           placeholder="Enter your password"
           autoComplete="current-password"
           value={password}
-          onChange={event => setPassword(event.target.value)}
+          onChange={event =>
+            setPassword(event.target.value)
+          }
           required
         />
 
@@ -89,6 +141,15 @@ function Login() {
         </Button>
 
       </form>
+
+      <div className="verification-footer">
+        <Link
+          to="/resend-verification"
+          state={{ email: email.trim() }}
+        >
+          Need to verify your email?
+        </Link>
+      </div>
 
       <p className="auth-switch">
         New here?{' '}

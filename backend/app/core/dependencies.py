@@ -1,3 +1,4 @@
+
 import jwt
 
 from fastapi import Depends, HTTPException, status
@@ -38,7 +39,12 @@ def get_current_user(
 
         user_id = int(payload["sub"])
 
-    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
+    except (
+        jwt.InvalidTokenError,
+        ValueError,
+        KeyError,
+        TypeError
+    ):
         raise unauthorized
 
     user = db.get(User, user_id)
@@ -50,6 +56,12 @@ def get_current_user(
         raise HTTPException(
             status_code=403,
             detail="Account is inactive"
+        )
+
+    if not user.is_email_verified:
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email before signing in."
         )
 
     return user

@@ -1,3 +1,4 @@
+
 import {
   Routes,
   Route,
@@ -11,6 +12,10 @@ import MyLearning from './pages/MyLearning';
 
 import Login from './pages/Login';
 import Register from './pages/Register';
+import CheckEmail from './pages/CheckEmail';
+import VerifyEmail from './pages/VerifyEmail';
+import ResendVerification from './pages/ResendVerification';
+
 import Dashboard from './pages/Dashboard';
 import Onboarding from './pages/Onboarding';
 import Settings from './pages/Settings';
@@ -51,6 +56,21 @@ function App() {
             <Register />
           </PublicRoute>
         }
+      />
+
+      <Route
+        path="/check-email"
+        element={<CheckEmail />}
+      />
+
+      <Route
+        path="/verify-email"
+        element={<VerifyEmail />}
+      />
+
+      <Route
+        path="/resend-verification"
+        element={<ResendVerification />}
       />
 
       <Route
@@ -95,14 +115,14 @@ function App() {
         />
 
         <Route
-  path="/my-learning"
-  element={<MyLearning />}
-/>
+          path="/my-learning"
+          element={<MyLearning />}
+        />
 
         <Route
-  path="/settings"
-  element={<Settings />}
-/>
+          path="/settings"
+          element={<Settings />}
+        />
 
       </Route>
 

@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -8,6 +9,7 @@ import Button from '../components/ui/Button';
 
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
+
 
 function Register() {
   const { register } = useAuth();
@@ -68,18 +70,24 @@ function Register() {
     setSubmitting(true);
 
     try {
-      await register({
+      const result = await register({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
       });
 
       showToast(
-        'Account created successfully. Please sign in.',
+        'Account created successfully!',
         'success'
       );
 
-      navigate('/login', { replace: true });
+      navigate('/check-email', {
+        replace: true,
+        state: {
+          email: result.email,
+          emailSent: result.verification_email_sent,
+        },
+      });
 
     } catch (error) {
       showToast(

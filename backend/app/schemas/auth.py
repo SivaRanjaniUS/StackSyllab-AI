@@ -1,3 +1,4 @@
+
 from datetime import datetime
 
 from pydantic import (
@@ -35,13 +36,40 @@ class UserResponse(BaseModel):
     name: str
     email: EmailStr
     is_active: bool
+    is_email_verified: bool
     created_at: datetime
+
+
+class RegisterResponse(UserResponse):
+    verification_required: bool = True
+    verification_email_sent: bool
+    message: str
 
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(
+        min_length=1,
+        max_length=256
+    )
+
+    password: str = Field(
+        min_length=1,
+        max_length=128
+    )
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
+class MessageResponse(BaseModel):
+    message: str
 
 
 class UpdateAccountRequest(BaseModel):

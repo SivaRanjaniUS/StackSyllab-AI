@@ -19,3 +19,17 @@ export function getCurrentUser(token) {
     token,
   });
 }
+
+export function verifyEmail(data) {
+  return apiRequest('/api/auth/verify-email', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+export function resendVerification(data) {
+  return apiRequest('/api/auth/resend-verification', {
+    method: 'POST',
+    body: data,
+  });
+}
