@@ -117,7 +117,7 @@ function Register() {
 
   return (
 
-    <AuthLayout>
+    <AuthLayout showGuestLink={!googleBusy}>
 
       <h1>Start your journey</h1>
 

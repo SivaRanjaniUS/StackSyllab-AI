@@ -5,6 +5,9 @@ import {
   Navigate,
 } from 'react-router-dom';
 
+import LandingPage from './pages/LandingPage';
+import GuestExperience from './pages/GuestExperience';
+
 import LearningStudio from './pages/LearningStudio';
 import KnowledgeLibrary from './pages/KnowledgeLibrary';
 import QuizCentre from './pages/QuizCentre';
@@ -43,6 +46,15 @@ function App() {
         element={<Navigate to="/dashboard" replace />}
       />
 
+      <Route
+        path="/welcome"
+        element={<LandingPage />}
+      />
+
+      <Route
+        path="/explore"
+        element={<GuestExperience />}
+      />
 
       <Route
         path="/login"
@@ -53,7 +65,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/register"
         element={
@@ -63,48 +74,44 @@ function App() {
         }
       />
 
-
       <Route
         path="/check-email"
         element={<CheckEmail />}
       />
-
 
       <Route
         path="/verify-email"
         element={<VerifyEmail />}
       />
 
-
       <Route
         path="/resend-verification"
         element={<ResendVerification />}
       />
-
 
       <Route
         path="/forgot-password"
         element={<ForgotPassword />}
       />
 
-
       <Route
         path="/reset-password"
         element={<ResetPassword />}
       />
 
-
       <Route
         path="/onboarding"
         element={
           <ProtectedRoute>
-            <ProfileGuard key="onboarding" onboardingOnly>
+            <ProfileGuard
+              key="onboarding"
+              onboardingOnly
+            >
               <Onboarding />
             </ProfileGuard>
           </ProtectedRoute>
         }
       />
-
 
       <Route
         element={
@@ -121,30 +128,25 @@ function App() {
           element={<Dashboard />}
         />
 
-
         <Route
           path="/learning-studio"
           element={<LearningStudio />}
         />
-
 
         <Route
           path="/quiz-centre"
           element={<QuizCentre />}
         />
 
-
         <Route
           path="/knowledge-library"
           element={<KnowledgeLibrary />}
         />
 
-
         <Route
           path="/my-learning"
           element={<MyLearning />}
         />
-
 
         <Route
           path="/settings"
@@ -152,7 +154,6 @@ function App() {
         />
 
       </Route>
-
 
       <Route
         path="*"
@@ -164,6 +165,5 @@ function App() {
   );
 
 }
-
 
 export default App;

@@ -1,3 +1,4 @@
+
 .brand-logo {
   display: inline-flex;
   align-items: center;
@@ -30,4 +31,39 @@
   background: var(--gradient-brand);
   background-clip: text;
   color: transparent;
+}
+
+
+/* Compact mobile logo */
+
+@media (max-width: 700px) {
+
+  .brand-logo--compact {
+    gap: 6px;
+  }
+
+  .brand-logo--compact .brand-symbol {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-logo--compact .brand-name {
+    font-size: 16px;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .brand-logo--compact .brand-symbol {
+    width: 26px;
+    height: 26px;
+  }
+
+  .brand-logo--compact .brand-name {
+    font-size: 14px;
+  }
+
 }

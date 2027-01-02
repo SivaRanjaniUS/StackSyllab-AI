@@ -1,8 +1,14 @@
+
 import './BrandLogo.css';
 
-function BrandLogo({ showText = true }) {
+function BrandLogo({
+  showText = true,
+  compact = false,
+}) {
   return (
-    <div className="brand-logo">
+    <div
+      className={`brand-logo${compact ? ' brand-logo--compact' : ''}`}
+    >
       <svg
         className="brand-symbol"
         viewBox="0 0 64 64"

@@ -1,10 +1,20 @@
+
+import { Link } from 'react-router-dom';
+import { Compass } from 'lucide-react';
+
 import BrandLogo from './BrandLogo';
 import ThemeToggle from './ThemeToggle';
 
 import './AuthLayout.css';
 
-function AuthLayout({ children }) {
+
+function AuthLayout({
+  children,
+  showGuestLink = false,
+}) {
+
   return (
+
     <main className="auth-layout">
 
       <section className="auth-brand-panel">
@@ -18,6 +28,7 @@ function AuthLayout({ children }) {
             viewBox="0 0 240 220"
             aria-hidden="true"
           >
+
             <circle
               cx="120" cy="110" r="96"
               className="auth-orbit"
@@ -42,13 +53,16 @@ function AuthLayout({ children }) {
                  Q185 40 165 40
                  Q185 40 185 20"
             />
+
           </svg>
 
           <span className="auth-eyebrow">
             LEARN. PRACTICE. PROGRESS.
           </span>
 
-          <h1>Your learning.<br />Your pace.</h1>
+          <h1>
+            Your learning.<br />Your pace.
+          </h1>
 
           <p>
             A smarter way to learn, practice
@@ -69,19 +83,46 @@ function AuthLayout({ children }) {
 
       </section>
 
+
       <section className="auth-form-panel">
 
         <div className="auth-topbar">
+
           <div className="auth-mobile-logo">
             <BrandLogo />
           </div>
 
-          <ThemeToggle />
+          <div className="auth-topbar-actions">
+
+            {showGuestLink && (
+
+              <Link
+                to="/welcome"
+                className="auth-guest-link"
+              >
+
+                <Compass
+                  size={18}
+                  aria-hidden="true"
+                />
+
+                <span>Explore as guest</span>
+
+              </Link>
+
+            )}
+
+            <ThemeToggle />
+
+          </div>
+
         </div>
+
 
         <div className="auth-form-container">
           {children}
         </div>
+
 
         <footer className="auth-footer">
           © {new Date().getFullYear()} StackSyllab AI
@@ -90,6 +131,7 @@ function AuthLayout({ children }) {
       </section>
 
     </main>
+
   );
 }
 

@@ -94,7 +94,7 @@ function Login() {
 
   return (
 
-    <AuthLayout>
+    <AuthLayout showGuestLink={!googleBusy}>
 
       <h1>Welcome back</h1>
 
