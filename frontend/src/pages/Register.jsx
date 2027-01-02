@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import AuthLayout from '../components/common/AuthLayout';
+import GoogleAuth from '../components/common/GoogleAuth';
+
 import Input from '../components/ui/Input';
 import PasswordInput from '../components/ui/PasswordInput';
 import Button from '../components/ui/Button';
@@ -12,6 +14,7 @@ import { useToast } from '../context/useToast';
 
 
 function Register() {
+
   const { register } = useAuth();
   const { showToast } = useToast();
 
@@ -26,8 +29,11 @@ function Register() {
 
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
 
   function updateField(field, value) {
+
     setForm(previous => ({
       ...previous,
       [field]: value,
@@ -39,24 +45,29 @@ function Register() {
     }));
   }
 
+
   async function handleSubmit(event) {
+
     event.preventDefault();
 
-    if (submitting) return;
+    if (submitting || googleBusy) return;
 
     const validationErrors = {};
 
     if (form.name.trim().length < 2) {
+
       validationErrors.name =
         'Please enter at least two characters.';
     }
 
     if (form.password.length < 8) {
+
       validationErrors.password =
         'Password must contain at least eight characters.';
     }
 
     if (form.password !== form.confirmPassword) {
+
       validationErrors.confirmPassword =
         'Passwords do not match.';
     }
@@ -70,6 +81,7 @@ function Register() {
     setSubmitting(true);
 
     try {
+
       const result = await register({
         name: form.name.trim(),
         email: form.email.trim(),
@@ -90,17 +102,21 @@ function Register() {
       });
 
     } catch (error) {
+
       showToast(
         error.message || 'Registration failed',
         'error'
       );
 
     } finally {
+
       setSubmitting(false);
     }
   }
 
+
   return (
+
     <AuthLayout>
 
       <h1>Start your journey</h1>
@@ -109,77 +125,93 @@ function Register() {
         Create your personalized learning space.
       </p>
 
-      <form
-        className="auth-form"
-        onSubmit={handleSubmit}
-      >
+      {!googleBusy && (
 
-        <Input
-          label="Full name"
-          placeholder="Enter your name"
-          autoComplete="name"
-          value={form.name}
-          error={errors.name}
-          onChange={event =>
-            updateField('name', event.target.value)
-          }
-          maxLength={100}
-          required
-        />
-
-        <Input
-          label="Email address"
-          type="email"
-          placeholder="Enter your email"
-          autoComplete="email"
-          value={form.email}
-          onChange={event =>
-            updateField('email', event.target.value)
-          }
-          required
-        />
-
-        <PasswordInput
-          label="Password"
-          placeholder="Create a password"
-          autoComplete="new-password"
-          helperText="Use at least eight characters."
-          value={form.password}
-          error={errors.password}
-          maxLength={128}
-          onChange={event =>
-            updateField('password', event.target.value)
-          }
-          required
-        />
-
-        <PasswordInput
-          label="Confirm password"
-          placeholder="Re-enter your password"
-          autoComplete="new-password"
-          value={form.confirmPassword}
-          error={errors.confirmPassword}
-          maxLength={128}
-          onChange={event =>
-            updateField('confirmPassword', event.target.value)
-          }
-          required
-        />
-
-        <Button
-          type="submit"
-          className="auth-submit"
-          loading={submitting}
+        <form
+          className="auth-form"
+          onSubmit={handleSubmit}
         >
-          Create account
-        </Button>
 
-      </form>
+          <Input
+            label="Full name"
+            placeholder="Enter your name"
+            autoComplete="name"
+            value={form.name}
+            error={errors.name}
+            onChange={event =>
+              updateField('name', event.target.value)
+            }
+            maxLength={100}
+            required
+          />
 
-      <p className="auth-switch">
-        Already have an account?{' '}
-        <Link to="/login">Sign in</Link>
-      </p>
+          <Input
+            label="Email address"
+            type="email"
+            placeholder="Enter your email"
+            autoComplete="email"
+            value={form.email}
+            onChange={event =>
+              updateField('email', event.target.value)
+            }
+            required
+          />
+
+          <PasswordInput
+            label="Password"
+            placeholder="Create a password"
+            autoComplete="new-password"
+            helperText="Use at least eight characters."
+            value={form.password}
+            error={errors.password}
+            maxLength={128}
+            onChange={event =>
+              updateField('password', event.target.value)
+            }
+            required
+          />
+
+          <PasswordInput
+            label="Confirm password"
+            placeholder="Re-enter your password"
+            autoComplete="new-password"
+            value={form.confirmPassword}
+            error={errors.confirmPassword}
+            maxLength={128}
+            onChange={event =>
+              updateField(
+                'confirmPassword',
+                event.target.value
+              )
+            }
+            required
+          />
+
+          <Button
+            type="submit"
+            className="auth-submit"
+            loading={submitting}
+          >
+            Create account
+          </Button>
+
+        </form>
+
+      )}
+
+      <GoogleAuth
+        disabled={submitting}
+        onBusyChange={setGoogleBusy}
+      />
+
+      {!googleBusy && (
+
+        <p className="auth-switch">
+          Already have an account?{' '}
+          <Link to="/login">Sign in</Link>
+        </p>
+
+      )}
 
     </AuthLayout>
   );

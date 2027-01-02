@@ -1,6 +1,8 @@
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 
 import ThemeProvider from './context/ThemeProvider';
 import ToastProvider from './context/ToastProvider';
@@ -14,17 +16,23 @@ createRoot(document.getElementById('root')).render(
 
     <BrowserRouter>
 
-      <ThemeProvider>
+      <GoogleOAuthProvider
+        clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}
+      >
 
-        <ToastProvider>
+        <ThemeProvider>
 
-          <AuthProvider>
-            <App />
-          </AuthProvider>
+          <ToastProvider>
 
-        </ToastProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
 
-      </ThemeProvider>
+          </ToastProvider>
+
+        </ThemeProvider>
+
+      </GoogleOAuthProvider>
 
     </BrowserRouter>
 

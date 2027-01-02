@@ -1,7 +1,7 @@
 
 from sqlalchemy import (
     String, Boolean, DateTime, Integer,
-    func, false, text
+    func, false, text, CheckConstraint
 )
 from sqlalchemy.orm import (
     Mapped, mapped_column, relationship
@@ -13,6 +13,13 @@ from app.core.database import Base
 
 class User(Base):
     __tablename__ = "users"
+
+    __table_args__ = (
+        CheckConstraint(
+            "password_hash IS NOT NULL OR google_sub IS NOT NULL",
+            name="ck_users_auth_method"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         primary_key=True
@@ -28,8 +35,15 @@ class User(Base):
         index=True
     )
 
-    password_hash: Mapped[str] = mapped_column(
-        String(255)
+    password_hash: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
+
+    google_sub: Mapped[str | None] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=True
     )
 
     is_active: Mapped[bool] = mapped_column(

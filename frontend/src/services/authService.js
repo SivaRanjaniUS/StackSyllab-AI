@@ -55,3 +55,24 @@ export function resetPassword(data) {
     body: data,
   });
 }
+
+
+export function loginWithGoogle(credential) {
+  return apiRequest('/api/auth/google', {
+    method: 'POST',
+    body: {
+      credential,
+    },
+  });
+}
+
+
+export function linkGoogleAccount(credential, password) {
+  return apiRequest('/api/auth/google/link', {
+    method: 'POST',
+    body: {
+      credential,
+      password,
+    },
+  });
+}

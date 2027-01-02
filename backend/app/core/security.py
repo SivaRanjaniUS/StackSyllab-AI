@@ -20,8 +20,12 @@ def hash_password(password: str) -> str:
 
 def verify_password(
     password: str,
-    password_hash: str
+    password_hash: str | None
 ) -> bool:
+
+    if not password_hash:
+        return False
+
     return password_hasher.verify(
         password,
         password_hash

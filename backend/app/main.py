@@ -13,6 +13,7 @@ from app.routers import quiz_attempts
 from app.routers import performance
 from app.routers import dashboard
 from app.routers import my_learning
+from app.routers import google_auth
 
 app = FastAPI(
     title="StackSyllab AI API",
@@ -48,6 +49,7 @@ app.include_router(quiz_attempts.router)
 app.include_router(performance.router)
 app.include_router(dashboard.router)
 app.include_router(my_learning.router)
+app.include_router(google_auth.router)
 
 
 @app.get("/")

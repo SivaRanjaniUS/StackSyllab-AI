@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useCallback } from 'react';
 
 import { AuthContext } from './AuthContext';
@@ -6,11 +7,14 @@ import {
   loginUser,
   registerUser,
   getCurrentUser,
+  loginWithGoogle,
+  linkGoogleAccount,
 } from '../services/authService';
 
 const TOKEN_KEY = 'stacksyllab-access-token';
 
 function AuthProvider({ children }) {
+
   const [token, setToken] = useState(
     () => sessionStorage.getItem(TOKEN_KEY)
   );
@@ -22,6 +26,7 @@ function AuthProvider({ children }) {
   );
 
   useEffect(() => {
+
     let active = true;
 
     const savedToken = sessionStorage.getItem(TOKEN_KEY);
@@ -52,10 +57,11 @@ function AuthProvider({ children }) {
     return () => {
       active = false;
     };
+
   }, []);
 
-  async function login(credentials) {
-    const data = await loginUser(credentials);
+
+  function saveSession(data) {
 
     sessionStorage.setItem(
       TOKEN_KEY,
@@ -68,12 +74,43 @@ function AuthProvider({ children }) {
     return data.user;
   }
 
+
+  async function login(credentials) {
+
+    const data = await loginUser(credentials);
+
+    return saveSession(data);
+  }
+
+
+  async function googleLogin(credential) {
+
+    const data = await loginWithGoogle(credential);
+
+    return saveSession(data);
+  }
+
+
+  async function googleLink(credential, password) {
+
+    const data = await linkGoogleAccount(
+      credential,
+      password
+    );
+
+    return saveSession(data);
+  }
+
+
   async function register(data) {
     return registerUser(data);
   }
 
+
   const updateUser = useCallback((updatedUser) => {
+
     setUser(previousUser => {
+
       if (
         !previousUser ||
         previousUser.id !== updatedUser.id
@@ -86,14 +123,19 @@ function AuthProvider({ children }) {
         ...updatedUser,
       };
     });
+
   }, []);
 
+
   const logout = useCallback(() => {
+
     sessionStorage.removeItem(TOKEN_KEY);
 
     setToken(null);
     setUser(null);
+
   }, []);
+
 
   return (
     <AuthContext.Provider
@@ -103,6 +145,8 @@ function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(user && token),
         login,
+        googleLogin,
+        googleLink,
         register,
         updateUser,
         logout,
